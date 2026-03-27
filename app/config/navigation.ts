@@ -79,28 +79,28 @@ export const corporateNavigation: NavSection[] = [
           },
         ],
       },
-      {
-        title: 'Rewards & Recognition',
-        path: '/dashboard/corporate/rewards',
-        icon: AssignmentIcon,
-        children: [
-          {
-            title: 'All Rewards',
-            path: '/dashboard/corporate/rewards',
-            icon: AssignmentIcon,
-          },
-          {
-            title: 'Create Reward',
-            path: '/dashboard/corporate/rewards/create',
-            icon: Plus,
-          },
-          {
-            title: 'Categories',
-            path: '/dashboard/corporate/rewards/categories',
-            icon: Tag,
-          },
-        ],
-      },
+      // {
+      //   title: 'Rewards & Recognition',
+      //   path: '/dashboard/corporate/rewards',
+      //   icon: AssignmentIcon,
+      //   children: [
+      //     {
+      //       title: 'All Rewards',
+      //       path: '/dashboard/corporate/rewards',
+      //       icon: AssignmentIcon,
+      //     },
+      //     {
+      //       title: 'Create Reward',
+      //       path: '/dashboard/corporate/rewards/create',
+      //       icon: Plus,
+      //     },
+      //     {
+      //       title: 'Categories',
+      //       path: '/dashboard/corporate/rewards/categories',
+      //       icon: Tag,
+      //     },
+      //   ],
+      // },
       {
         title: 'Payroll',
         path: '/dashboard/corporate/payroll',

@@ -142,12 +142,12 @@ export default function RegisterPage() {
               label="Corporate Registration"
               {...a11yProps(0)}
             />
-            <Tab
+            {/* <Tab
               icon={<Person />}
               iconPosition="start"
               label="Employee Registration"
               {...a11yProps(1)}
-            />
+            /> */}
           </Tabs>
         </Box>
 
@@ -155,9 +155,9 @@ export default function RegisterPage() {
         <TabPanel value={tabValue} index={0}>
           <CorporateRegistrationForm showSnackbar={showSnackbar} />
         </TabPanel>
-        <TabPanel value={tabValue} index={1}>
+        {/* <TabPanel value={tabValue} index={1}>
           <EmployeeRegistrationForm showSnackbar={showSnackbar} />
-        </TabPanel>
+        </TabPanel> */}
       </Paper>
 
       {/* Login Link */}

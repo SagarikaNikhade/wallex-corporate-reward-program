@@ -1,6 +1,7 @@
+// frontend/src/app/login/page.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
     Container,
     Box,
@@ -17,7 +18,6 @@ import {
     Divider,
     Tabs,
     Tab,
-    Stack,
     Avatar,
     useTheme,
 } from '@mui/material';
@@ -29,10 +29,7 @@ import {
     Business,
     Person,
     ArrowForward,
-    Star,
     EmojiEvents,
-    TrendingUp,
-    Groups,
 } from '@mui/icons-material';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -81,8 +78,7 @@ export default function LoginPage() {
     const { setUser, setUserRole } = useUser();
 
     const searchParams = useSearchParams();
-    const userType = searchParams.get('type');
-    console.log("userType", userType)
+    const userTypeParam = searchParams.get('type');
 
     const {
         control,
@@ -109,7 +105,6 @@ export default function LoginPage() {
         setLoginError(null);
 
         try {
-            // ✅ tabValue is always set — works for both direct login and post-register redirect
             const isCorporate = tabValue === 0;
             const userType = isCorporate ? 'corporate' : 'employee';
             const endpoint = isCorporate
@@ -122,7 +117,7 @@ export default function LoginPage() {
                 body: JSON.stringify({
                     email: data.email,
                     password: data.password,
-                    userType, // ✅ always derived from tab, never from query params
+                    userType,
                 }),
             });
 
@@ -133,28 +128,55 @@ export default function LoginPage() {
                 return;
             }
 
+            // ✅ Extract permissions from response
+            const userPermissions = result.data.permissions || [];
+            const userAccessRole = result.data.accessRole || result.data.role;
+            
+            // Store token
             localStorage.setItem('token', result.token);
             localStorage.setItem('userType', userType);
-            localStorage.setItem('user', JSON.stringify(result.data));
-
-            setUser({
+            
+            // ✅ Store permissions separately for quick access
+            if (userPermissions.length > 0) {
+                localStorage.setItem('permissions', JSON.stringify(userPermissions));
+            }
+            
+            // ✅ Store user with permissions
+            const userData = {
                 id: result.data._id || result.data.id,
-                name: result.data.companyName || result.data.name,
+                name: isCorporate
+                    ? result.data.companyName
+                    : `${result.data.firstName} ${result.data.lastName}`,
                 email: result.data.email,
                 role: userType,
+                accessRole: userAccessRole,
                 avatar: result.data.avatar,
-            });
+                userType: userType,
+                companyName: isCorporate ? result.data.companyName : undefined,
+                contactPerson: isCorporate ? result.data.contactPerson : undefined,
+                permissions: userPermissions, // ✅ Add permissions
+                corporateId: result.data.corporateId || result.data._id,
+                companyCode: result.data.companyCode,
+            };
+            
+            localStorage.setItem('user', JSON.stringify(userData));
+            
+            // Update UserContext
+            setUser(userData);
             setUserRole(userType);
 
+            // Handle remember me
             if (data.rememberMe) {
                 localStorage.setItem('rememberedEmail', data.email);
             } else {
                 localStorage.removeItem('rememberedEmail');
             }
 
+            // ✅ Redirect based on user type
             router.push(`/dashboard/${userType}`);
 
         } catch (error) {
+            console.error('Login error:', error);
             setLoginError('Network error. Please check your connection and try again.');
         } finally {
             setLoading(false);
@@ -162,16 +184,16 @@ export default function LoginPage() {
     };
 
     // Auto-select tab based on query param when redirected from register
-    React.useEffect(() => {
-        if (userType === 'employee') {
+    useEffect(() => {
+        if (userTypeParam === 'employee') {
             setTabValue(1);
-        } else {
-            setTabValue(0); // default to corporate
+        } else if (userTypeParam === 'corporate') {
+            setTabValue(0);
         }
-    }, [userType]);
+    }, [userTypeParam]);
 
     // Pre-fill remembered email
-    React.useEffect(() => {
+    useEffect(() => {
         const rememberedEmail = localStorage.getItem('rememberedEmail');
         if (rememberedEmail) {
             reset({ email: rememberedEmail, password: '', rememberMe: true });
@@ -186,7 +208,7 @@ export default function LoginPage() {
                 bgcolor: 'background.default',
             }}
         >
-            {/* Left Side - Image & Branding (50% width) */}
+            {/* Left Side - Image & Branding */}
             <Box
                 sx={{
                     flex: { md: '0 0 50%' },
@@ -198,13 +220,11 @@ export default function LoginPage() {
                     flexDirection: 'column',
                 }}
             >
-
-                {/* Centered Image Container */}
                 <Box
                     sx={{
                         position: 'relative',
-                        width: '60%', // Smaller width (60% of parent)
-                        height: '50%', // Smaller height (50% of parent)
+                        width: '60%',
+                        height: '50%',
                         minWidth: 600,
                         minHeight: 650,
                         maxWidth: 450,
@@ -241,7 +261,7 @@ export default function LoginPage() {
                 </Box>
             </Box>
 
-            {/* Right Side - Login Form (50% width) */}
+            {/* Right Side - Login Form */}
             <Box
                 sx={{
                     flex: { md: '0 0 50%' },
@@ -264,7 +284,7 @@ export default function LoginPage() {
                         bgcolor: 'background.paper',
                     }}
                 >
-                    {/* Mobile Logo (visible only on mobile) */}
+                    {/* Mobile Logo */}
                     <Box
                         sx={{
                             display: { xs: 'flex', md: 'none' },
@@ -572,17 +592,8 @@ export default function LoginPage() {
                                 </Typography>
                             </Divider>
 
-                            <Button
-                                fullWidth
-                                variant="outlined"
-                                onClick={() => router.push('/register')}
-                                sx={{ py: 1.5 }}
-                            >
-                                Register as Employee
-                            </Button>
-
                             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 2 }}>
-                                Need a company code? Contact your HR department
+                                Contact your HR department to get employee credentials
                             </Typography>
                         </Box>
                     </TabPanel>

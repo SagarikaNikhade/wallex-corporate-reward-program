@@ -34,8 +34,6 @@ export default function LogInHeader() {
     const pathname = usePathname();
     const { user, logout } = useUser();
 
-    console.log("user", user)
-
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
     const [greeting, setGreeting] = useState('');

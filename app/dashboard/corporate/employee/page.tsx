@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Box,
   Button,
@@ -46,6 +47,11 @@ import {
   FormGroup,
   Checkbox,
   Autocomplete,
+  Tooltip,
+  Stepper,
+  Step,
+  StepLabel,
+  CircularProgress
 } from '@mui/material';
 import {
   Search as SearchIcon,
@@ -68,160 +74,25 @@ import {
   CheckCircle as CheckCircleIcon,
   Description as DescriptionIcon,
   FolderZip as FolderZipIcon,
+  Person as PersonIcon,
+  Cake as CakeIcon,
+  Wc as WcIcon,
+  Business as BusinessIcon,
+  CalendarToday as CalendarIcon,
+  Timeline as TimelineIcon,
+  Star as StarIcon,
+  Verified as VerifiedIcon,
+  AccessTime as AccessTimeIcon,
+  Update as UpdateIcon,
+  AssignmentInd as AssignmentIcon,
+  Code as CodeIcon,
+  Error,
 } from '@mui/icons-material';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { CSVLink } from 'react-csv';
 import * as XLSX from 'xlsx';
-
-// Mock data for employees
-const mockEmployees = [
-  {
-    id: 'EMP001',
-    name: 'John Smith',
-    email: 'john.smith@company.com',
-    phone: '+1 234-567-8901',
-    department: 'Engineering',
-    position: 'Senior Developer',
-    location: 'New York',
-    status: 'active',
-    joinDate: '2023-01-15',
-    salary: '$95,000',
-    manager: 'Sarah Johnson',
-    avatar: null,
-    skills: ['React', 'Node.js', 'TypeScript'],
-  },
-  {
-    id: 'EMP002',
-    name: 'Sarah Johnson',
-    email: 'sarah.j@company.com',
-    phone: '+1 234-567-8902',
-    department: 'Engineering',
-    position: 'Engineering Manager',
-    location: 'New York',
-    status: 'active',
-    joinDate: '2022-03-10',
-    salary: '$145,000',
-    manager: 'Michael Chen',
-    avatar: null,
-    skills: ['Leadership', 'Architecture', 'Python'],
-  },
-  {
-    id: 'EMP003',
-    name: 'Michael Chen',
-    email: 'michael.chen@company.com',
-    phone: '+1 234-567-8903',
-    department: 'Product',
-    position: 'Product Manager',
-    location: 'San Francisco',
-    status: 'active',
-    joinDate: '2023-06-20',
-    salary: '$125,000',
-    manager: 'Emily Brown',
-    avatar: null,
-    skills: ['Product Strategy', 'Agile', 'Analytics'],
-  },
-  {
-    id: 'EMP004',
-    name: 'Emily Brown',
-    email: 'emily.b@company.com',
-    phone: '+1 234-567-8904',
-    department: 'Marketing',
-    position: 'Marketing Director',
-    location: 'Chicago',
-    status: 'active',
-    joinDate: '2022-11-05',
-    salary: '$135,000',
-    manager: 'David Wilson',
-    avatar: null,
-    skills: ['Digital Marketing', 'SEO', 'Content Strategy'],
-  },
-  {
-    id: 'EMP005',
-    name: 'David Wilson',
-    email: 'david.w@company.com',
-    phone: '+1 234-567-8905',
-    department: 'Sales',
-    position: 'Sales Manager',
-    location: 'Chicago',
-    status: 'inactive',
-    joinDate: '2023-04-12',
-    salary: '$115,000',
-    manager: 'Sarah Johnson',
-    avatar: null,
-    skills: ['Sales Strategy', 'Negotiation', 'CRM'],
-  },
-  {
-    id: 'EMP006',
-    name: 'Lisa Anderson',
-    email: 'lisa.a@company.com',
-    phone: '+1 234-567-8906',
-    department: 'HR',
-    position: 'HR Specialist',
-    location: 'New York',
-    status: 'active',
-    joinDate: '2024-01-08',
-    salary: '$85,000',
-    manager: 'Robert Taylor',
-    avatar: null,
-    skills: ['Recruitment', 'Employee Relations', 'HRIS'],
-  },
-  {
-    id: 'EMP007',
-    name: 'Robert Taylor',
-    email: 'robert.t@company.com',
-    phone: '+1 234-567-8907',
-    department: 'Finance',
-    position: 'Financial Analyst',
-    location: 'San Francisco',
-    status: 'active',
-    joinDate: '2023-09-18',
-    salary: '$105,000',
-    manager: 'Emily Brown',
-    avatar: null,
-    skills: ['Financial Analysis', 'Excel', 'Forecasting'],
-  },
-  {
-    id: 'EMP008',
-    name: 'Jennifer Lee',
-    email: 'jennifer.l@company.com',
-    phone: '+1 234-567-8908',
-    department: 'Engineering',
-    position: 'UI/UX Designer',
-    location: 'New York',
-    status: 'active',
-    joinDate: '2023-07-22',
-    salary: '$95,000',
-    manager: 'Sarah Johnson',
-    avatar: null,
-    skills: ['UI Design', 'Figma', 'User Research'],
-  },
-];
-
-// Department options
-const departments = [
-  'All Departments',
-  'Engineering',
-  'Product',
-  'Marketing',
-  'Sales',
-  'HR',
-  'Finance',
-  'Operations',
-  'Customer Support',
-];
-
-// Location options
-const locations = [
-  'All Locations',
-  'New York',
-  'San Francisco',
-  'Chicago',
-  'Austin',
-  'Seattle',
-  'Boston',
-  'Remote',
-];
+import { LockIcon, PiggyBank, ShieldAlert } from 'lucide-react';
 
 // Status options
 const statuses = [
@@ -230,9 +101,11 @@ const statuses = [
   { value: 'inactive', label: 'Inactive', color: 'error' },
   { value: 'onboarding', label: 'Onboarding', color: 'info' },
   { value: 'probation', label: 'Probation', color: 'warning' },
+  { value: 'suspended', label: 'Suspended', color: 'warning' },
+  { value: 'pending', label: 'Pending', color: 'warning' },
 ];
 
-// Tab options
+// Tab Panel Component
 interface TabPanelProps {
   children?: React.ReactNode;
   index: number;
@@ -241,7 +114,6 @@ interface TabPanelProps {
 
 function TabPanel(props: TabPanelProps) {
   const { children, value, index, ...other } = props;
-
   return (
     <div
       role="tabpanel"
@@ -255,15 +127,217 @@ function TabPanel(props: TabPanelProps) {
   );
 }
 
+// Employee Detail Modal Component
+interface EmployeeDetailModalProps {
+  open: boolean;
+  onClose: () => void;
+  employee: any;
+}
+
+function EmployeeDetailModal({ open, onClose, employee }: EmployeeDetailModalProps) {
+  const theme = useTheme();
+  if (!employee) return null;
+
+  const formatDate = (date: string) => {
+    if (!date) return '—';
+    return new Date(date).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  const statusColor: any = {
+    active: 'success',
+    inactive: 'error',
+    pending: 'warning',
+    suspended: 'error',
+    onboarding: 'info',
+    probation: 'warning',
+  };
+
+  const workModeIcon: any = {
+    onsite: '🏢',
+    remote: '🏠',
+    hybrid: '🔄',
+  };
+
+  const employeeTypeColor: any = {
+    permanent: 'success',
+    contract: 'info',
+    intern: 'warning',
+    temporary: 'default',
+  };
+
+  const InfoRow = ({ label, value, icon }: { label: string; value: any; icon?: React.ReactNode }) => (
+    <Box sx={{
+      display: 'flex',
+      py: 1.5,
+      borderBottom: `1px solid ${alpha(theme.palette.divider, 0.6)}`,
+      '&:last-child': { borderBottom: 'none' }
+    }}>
+      <Box sx={{
+        display: 'flex',
+        alignItems: 'center',
+        minWidth: 140,
+        gap: 1,
+        color: theme.palette.text.secondary
+      }}>
+        {icon && <Box sx={{ fontSize: 18, display: 'flex', alignItems: 'center' }}>{icon}</Box>}
+        <Typography variant="body2" fontWeight={500}>
+          {label}
+        </Typography>
+      </Box>
+      <Typography variant="body2" color="text.primary" sx={{ fontWeight: 500, ml: 2 }}>
+        {value || '—'}
+      </Typography>
+    </Box>
+  );
+
+  const Section = ({ title, icon, children, bgColor }: {
+    title: string;
+    icon: React.ReactNode;
+    children: React.ReactNode;
+    bgColor?: string;
+  }) => (
+    <Card variant="outlined" sx={{ mb: 3, borderRadius: 3, overflow: 'hidden' }}>
+      <Box sx={{ p: 1.5, bgcolor: bgColor || alpha(theme.palette.primary.main, 0.05), borderBottom: `1px solid ${alpha(theme.palette.divider, 0.5)}` }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ color: theme.palette.primary.main }}>{icon}</Box>
+          <Typography variant="subtitle2" fontWeight={700} color="primary">{title}</Typography>
+        </Box>
+      </Box>
+      <Box sx={{ p: 2 }}>{children}</Box>
+    </Card>
+  );
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth
+      PaperProps={{ sx: { borderRadius: 4, bgcolor: theme.palette.background.paper, overflow: 'hidden' } }}
+    >
+      <DialogTitle sx={{ p: 0 }}>
+        <Box sx={{ position: 'relative', background: `linear-gradient(135deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.main} 50%, ${theme.palette.secondary.main} 100%)`, p: 3, color: 'white' }}>
+          <IconButton onClick={onClose} size="small" sx={{ position: 'absolute', right: 16, top: 16, color: 'white', bgcolor: alpha('#fff', 0.2) }}>
+            <CloseIcon />
+          </IconButton>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+            <Avatar sx={{ width: 100, height: 100, bgcolor: alpha('#fff', 0.2), fontSize: 40, fontWeight: 700, border: '4px solid white' }}>
+              {employee.firstName?.charAt(0)}{employee.lastName?.charAt(0)}
+            </Avatar>
+            <Box>
+              <Typography variant="h4" fontWeight={700}>{employee.firstName} {employee.lastName}</Typography>
+              <Typography variant="body1" sx={{ mb: 1, opacity: 0.9 }}>{employee.designation} · {employee.department}</Typography>
+              <Stack direction="row" spacing={1}>
+                <Chip label={employee.status?.toUpperCase()} color={statusColor[employee.status] || 'default'} size="small" />
+                <Chip label={employee.employeeId} size="small" variant="outlined" sx={{ bgcolor: alpha('#fff', 0.2), borderColor: alpha('#fff', 0.3), color: 'white' }} />
+                <Chip label={employee.employeeType?.toUpperCase()} size="small" color={employeeTypeColor[employee.employeeType]} />
+              </Stack>
+            </Box>
+          </Box>
+        </Box>
+      </DialogTitle>
+
+      <DialogContent sx={{ p: 3, bgcolor: alpha(theme.palette.background.default, 0.4), maxHeight: '70vh', overflowY: 'auto' }}>
+        <Grid container spacing={3}>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Section title="Personal Information" icon={<PersonIcon fontSize="small" />}>
+              <InfoRow label="Email" value={employee.email} icon={<EmailIcon fontSize="small" />} />
+              <InfoRow label="Phone" value={employee.phone} icon={<PhoneIcon fontSize="small" />} />
+              <InfoRow label="Alternative Phone" value={employee.alternativePhone} />
+              <InfoRow label="Date of Birth" value={employee.dateOfBirth ? formatDate(employee.dateOfBirth) : null} icon={<CakeIcon fontSize="small" />} />
+              <InfoRow label="Gender" value={employee.gender} />
+            </Section>
+
+            <Section title="Address" icon={<LocationIcon fontSize="small" />}>
+              <InfoRow label="Street" value={employee.currentAddress?.street} />
+              <InfoRow label="City" value={employee.currentAddress?.city} />
+              <InfoRow label="State" value={employee.currentAddress?.state} />
+              <InfoRow label="Postal Code" value={employee.currentAddress?.postalCode} />
+              <InfoRow label="Country" value={employee.currentAddress?.country} />
+            </Section>
+          </Grid>
+
+          <Grid size={{ xs: 12, md: 6 }}>
+            <Section title="Professional Information" icon={<WorkIcon fontSize="small" />}>
+              <InfoRow label="Company Code" value={employee.companyCode} />
+              <InfoRow label="Department" value={employee.department} />
+              <InfoRow label="Designation" value={employee.designation} />
+              <InfoRow label="Position" value={employee.position} />
+              <InfoRow label="Employment Type" value={employee.employeeType} />
+              <InfoRow label="Joining Date" value={employee.joiningDate ? formatDate(employee.joiningDate) : null} />
+              <InfoRow label="Experience" value={employee.experience ? `${employee.experience} years` : null} />
+              <InfoRow label="Reporting Manager" value={employee.reportingManager} />
+              <InfoRow label="Work Location" value={employee.workLocation} />
+              <InfoRow label="Work Mode" value={employee.workMode} />
+            </Section>
+
+            <Section title="Rewards & Points" icon={<StarIcon fontSize="small" />}>
+              <InfoRow label="Total Points" value={employee.totalPoints} />
+              <InfoRow label="Available Points" value={employee.availablePoints} />
+              <InfoRow label="Redeemed Points" value={employee.redeemedPoints} />
+            </Section>
+
+            <Section title="Account Status" icon={<LockIcon fontSize="small" />}>
+              <InfoRow label="Status" value={employee.status} />
+              <InfoRow label="Email Verified" value={employee.isVerified ? 'Yes' : 'No'} icon={<VerifiedIcon fontSize="small" />} />
+            </Section>
+          </Grid>
+
+          {employee.skills?.length > 0 && (
+            <Grid size={12}>
+              <Section title="Skills & Expertise" icon={<CodeIcon fontSize="small" />}>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                  {employee.skills.map((skill: string, index: number) => (
+                    <Chip key={index} label={skill} size="medium" variant="outlined" color="primary" />
+                  ))}
+                </Box>
+              </Section>
+            </Grid>
+          )}
+        </Grid>
+
+        <Card variant="outlined" sx={{ mt: 3, p: 2, borderRadius: 3 }}>
+          <Stack direction="row" spacing={3} flexWrap="wrap">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <BusinessIcon fontSize="small" color="action" />
+              <Typography variant="caption">Company Code: <strong>{employee.companyCode}</strong></Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <VerifiedIcon fontSize="small" color={employee.isVerified ? 'success' : 'disabled'} />
+              <Typography variant="caption">Verified: <strong>{employee.isVerified ? 'Yes' : 'No'}</strong></Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <AccessTimeIcon fontSize="small" color="action" />
+              <Typography variant="caption">Created: <strong>{employee.createdAt ? formatDate(employee.createdAt) : '—'}</strong></Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <UpdateIcon fontSize="small" color="action" />
+              <Typography variant="caption">Updated: <strong>{employee.updatedAt ? formatDate(employee.updatedAt) : '—'}</strong></Typography>
+            </Box>
+          </Stack>
+        </Card>
+      </DialogContent>
+
+      <DialogActions sx={{ p: 2.5, borderTop: `1px solid ${theme.palette.divider}` }}>
+        <Button onClick={onClose} variant="outlined">Close</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 export default function EmployeesPage() {
   const theme = useTheme();
   const router = useRouter();
-  
+
   // State management
-  const [employees, setEmployees] = useState(mockEmployees);
-  const [filteredEmployees, setFilteredEmployees] = useState(mockEmployees);
+  const [employees, setEmployees] = useState<any[]>([]);
+  const [filteredEmployees, setFilteredEmployees] = useState<any[]>([]);
+  const [fetchLoading, setFetchLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDepartment, setSelectedDepartment] = useState('All Departments');
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [designations, setDesignations] = useState<any[]>([]);
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [selectedLocation, setSelectedLocation] = useState('All Locations');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [page, setPage] = useState(0);
@@ -272,13 +346,7 @@ export default function EmployeesPage() {
   const [selectedEmployee, setSelectedEmployee] = useState<any>(null);
   const [employeeMenuAnchor, setEmployeeMenuAnchor] = useState<null | HTMLElement>(null);
   const [addEmployeeDialog, setAddEmployeeDialog] = useState(false);
-  const [importDialog, setImportDialog] = useState(false);
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importProgress, setImportProgress] = useState(0);
-  const [importing, setImporting] = useState(false);
-  const [importSuccess, setImportSuccess] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
-  const [importPreview, setImportPreview] = useState<any[]>([]);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
   const [tabValue, setTabValue] = useState(0);
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
@@ -291,84 +359,210 @@ export default function EmployeesPage() {
     skills: [] as string[],
     managers: [] as string[],
   });
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [activeStep, setActiveStep] = useState(0);
+  const [updateLoading, setUpdateLoading] = useState(false);
+  const [viewModalOpen, setViewModalOpen] = useState(false);
+  const [viewEmployee, setViewEmployee] = useState<any>(null);
+  const [mounted, setMounted] = useState(false);
+  const [createdEmployeeId, setCreatedEmployeeId] = useState<string | null>(null);
 
-  // Filter employees based on search and filters
+  // Import Dialog States
+  const [importDialog, setImportDialog] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState(0);
+  const [importSuccess, setImportSuccess] = useState(false);
+  const [importPreview, setImportPreview] = useState<any[]>([]);
+  const [importOption, setImportOption] = useState('add');
+  const [importSummary, setImportSummary] = useState<any>(null);
+  const [defaultDepartment, setDefaultDepartment] = useState('');
+  const [defaultDesignation, setDefaultDesignation] = useState('');
+
+  // Export
+  const [exportFormat, setExportFormat] = useState<'csv' | 'xlsx'>('csv');
+  const [exporting, setExporting] = useState(false);
+  const [exportMenuAnchor, setExportMenuAnchor] = useState<null | HTMLElement>(null);
+
+  // Form Data State
+  const [formData, setFormData] = useState<any>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    alternativePhone: '',
+    dateOfBirth: '',
+    gender: '',
+    maritalStatus: '',
+    anniversaryDate: '',
+    employeeId: '',
+    designation: '',
+    position: '',
+    department: '',
+    employeeType: 'permanent',
+    joiningDate: '',
+    experience: '',
+    reportingManager: '',
+    workLocation: '',
+    workMode: 'onsite',
+    ctc: '',
+    skills: '',
+    certifications: '',
+    currentAddress: {
+      street: '',
+      city: '',
+      state: '',
+      postalCode: '',
+      country: 'India',
+    },
+    bankAccount: {
+      accountName: '',
+      accountNumber: '',
+      bankName: '',
+      ifscCode: '',
+    },
+    emergencyContact: {
+      name: '',
+      relationship: '',
+      phone: '',
+    },
+    status: 'active',
+    isVerified: false,
+  });
+
   useEffect(() => {
-    let filtered = employees;
+    setMounted(true);
+  }, []);
 
-    // Search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (emp) =>
-          emp.name.toLowerCase().includes(query) ||
-          emp.email.toLowerCase().includes(query) ||
-          emp.id.toLowerCase().includes(query) ||
-          emp.position.toLowerCase().includes(query) ||
-          emp.department.toLowerCase().includes(query)
-      );
-    }
-
-    // Department filter
-    if (selectedDepartment !== 'All Departments') {
-      filtered = filtered.filter((emp) => emp.department === selectedDepartment);
-    }
-
-    // Location filter
-    if (selectedLocation !== 'All Locations') {
-      filtered = filtered.filter((emp) => emp.location === selectedLocation);
-    }
-
-    // Status filter
-    if (selectedStatus !== 'all') {
-      filtered = filtered.filter((emp) => emp.status === selectedStatus);
-    }
-
-    // Advanced filters
-    if (advancedFilters.minSalary) {
-      const min = parseInt(advancedFilters.minSalary.replace(/[^0-9]/g, ''));
-      filtered = filtered.filter((emp) => {
-        const salary = parseInt(emp.salary.replace(/[^0-9]/g, ''));
-        return salary >= min;
+  // Initialize form data when editing
+  useEffect(() => {
+    if (selectedEmployee && addEmployeeDialog) {
+      setFormData({
+        firstName: selectedEmployee.firstName || '',
+        lastName: selectedEmployee.lastName || '',
+        email: selectedEmployee.email || '',
+        phone: selectedEmployee.phone || '',
+        alternativePhone: selectedEmployee.alternativePhone || '',
+        dateOfBirth: selectedEmployee.dateOfBirth?.split('T')[0] || '',
+        gender: selectedEmployee.gender || '',
+        maritalStatus: selectedEmployee.maritalStatus || '',
+        anniversaryDate: selectedEmployee.anniversaryDate?.split('T')[0] || '',
+        employeeId: selectedEmployee.employeeId || '',
+        designation: selectedEmployee.designation || '',
+        position: selectedEmployee.position || '',
+        department: selectedEmployee.department || '',
+        employeeType: selectedEmployee.employeeType || 'permanent',
+        joiningDate: selectedEmployee.joiningDate?.split('T')[0] || '',
+        experience: selectedEmployee.experience || '',
+        reportingManager: selectedEmployee.reportingManager || '',
+        workLocation: selectedEmployee.workLocation || '',
+        workMode: selectedEmployee.workMode || 'onsite',
+        ctc: selectedEmployee.ctc || '',
+        skills: selectedEmployee.skills?.join(', ') || '',
+        certifications: selectedEmployee.certifications?.map((c: any) => c.name).join(', ') || '',
+        currentAddress: {
+          street: selectedEmployee.currentAddress?.street || '',
+          city: selectedEmployee.currentAddress?.city || '',
+          state: selectedEmployee.currentAddress?.state || '',
+          postalCode: selectedEmployee.currentAddress?.postalCode || '',
+          country: selectedEmployee.currentAddress?.country || 'India',
+        },
+        bankAccount: {
+          accountName: selectedEmployee.bankAccount?.accountName || '',
+          accountNumber: selectedEmployee.bankAccount?.accountNumber || '',
+          bankName: selectedEmployee.bankAccount?.bankName || '',
+          ifscCode: selectedEmployee.bankAccount?.ifscCode || '',
+        },
+        emergencyContact: {
+          name: selectedEmployee.emergencyContact?.name || '',
+          relationship: selectedEmployee.emergencyContact?.relationship || '',
+          phone: selectedEmployee.emergencyContact?.phone || '',
+        },
+        status: selectedEmployee.status || 'active',
+        isVerified: selectedEmployee.isVerified || false,
+      });
+    } else if (addEmployeeDialog && !selectedEmployee) {
+      setFormData({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        alternativePhone: '',
+        dateOfBirth: '',
+        gender: '',
+        employeeId: '',
+        designation: '',
+        position: '',
+        department: '',
+        employeeType: 'permanent',
+        joiningDate: '',
+        experience: '',
+        reportingManager: '',
+        workLocation: '',
+        workMode: 'onsite',
+        ctc: '',
+        skills: '',
+        certifications: '',
+        currentAddress: {
+          street: '',
+          city: '',
+          state: '',
+          postalCode: '',
+          country: 'India',
+        },
+        bankAccount: {
+          accountName: '',
+          accountNumber: '',
+          bankName: '',
+          ifscCode: '',
+        },
+        emergencyContact: {
+          name: '',
+          relationship: '',
+          phone: '',
+        },
+        status: 'active',
+        isVerified: false,
       });
     }
+  }, [selectedEmployee, addEmployeeDialog]);
 
-    if (advancedFilters.maxSalary) {
-      const max = parseInt(advancedFilters.maxSalary.replace(/[^0-9]/g, ''));
-      filtered = filtered.filter((emp) => {
-        const salary = parseInt(emp.salary.replace(/[^0-9]/g, ''));
-        return salary <= max;
+  const getTabStatusFilter = () => {
+    switch (tabValue) {
+      case 0: return 'all';
+      case 1: return 'active';
+      case 2: return 'onboarding';
+      case 3: return 'probation';
+      case 4: return 'inactive';
+      default: return 'all';
+    }
+  };
+
+  const fetchDesignations = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) { router.push('/login'); return; }
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/designations`, {
+        method: 'GET',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       });
+      const result = await response.json();
+      if (!response.ok) { setFetchError(result.message || 'Failed to fetch designations'); return; }
+      setDesignations(result?.data || []);
+    } catch (error) {
+      console.error('Error fetching designations:', error);
     }
+  };
 
-    if (advancedFilters.joinDateFrom) {
-      filtered = filtered.filter((emp) => emp.joinDate >= advancedFilters.joinDateFrom);
-    }
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 500);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-    if (advancedFilters.joinDateTo) {
-      filtered = filtered.filter((emp) => emp.joinDate <= advancedFilters.joinDateTo);
-    }
-
-    if (advancedFilters.skills.length > 0) {
-      filtered = filtered.filter((emp) =>
-        emp.skills.some((skill) => advancedFilters.skills.includes(skill))
-      );
-    }
-
-    if (advancedFilters.managers.length > 0) {
-      filtered = filtered.filter((emp) => advancedFilters.managers.includes(emp.manager));
-    }
-
-    setFilteredEmployees(filtered);
-    setPage(0);
-  }, [employees, searchQuery, selectedDepartment, selectedLocation, selectedStatus, advancedFilters]);
-
-  // Handle search
   const handleSearch = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value);
   };
 
-  // Handle pagination
   const handleChangePage = (event: unknown, newPage: number) => {
     setPage(newPage);
   };
@@ -378,7 +572,6 @@ export default function EmployeesPage() {
     setPage(0);
   };
 
-  // Handle employee menu
   const handleEmployeeMenuOpen = (event: React.MouseEvent<HTMLElement>, employee: any) => {
     setEmployeeMenuAnchor(event.currentTarget);
     setSelectedEmployee(employee);
@@ -388,10 +581,10 @@ export default function EmployeesPage() {
     setEmployeeMenuAnchor(null);
   };
 
-  // Handle employee actions
   const handleViewEmployee = () => {
     if (selectedEmployee) {
-      router.push(`/dashboard/employees/${selectedEmployee.id}`);
+      setViewEmployee(selectedEmployee);
+      setViewModalOpen(true);
     }
     handleEmployeeMenuClose();
   };
@@ -403,1087 +596,1232 @@ export default function EmployeesPage() {
     handleEmployeeMenuClose();
   };
 
-  const handleDeleteEmployee = () => {
+  const handleNext = async () => {
+    // ✅ Edit mode — just advance through steps, submit all at end
     if (selectedEmployee) {
-      setEmployees(employees.filter((emp) => emp.id !== selectedEmployee.id));
-      setSnackbar({
-        open: true,
-        message: `Employee ${selectedEmployee.name} deleted successfully`,
-        severity: 'success',
-      });
+      setActiveStep(prev => prev + 1);
+      return;
     }
-    handleEmployeeMenuClose();
+
+    // ✅ Add mode step 0 — create employee
+    if (activeStep === 0) {
+      setUpdateLoading(true);
+      try {
+        const token = localStorage.getItem('token');
+        const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/add`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            firstName: formData.firstName,
+            lastName: formData.lastName,
+            email: formData.email,
+            phone: formData.phone,
+            dateOfBirth: formData.dateOfBirth || undefined,
+            gender: formData.gender || undefined,
+            maritalStatus: formData.maritalStatus || undefined,
+            anniversaryDate: formData.anniversaryDate || undefined,
+          }),
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          setSnackbar({ open: true, message: result.message || 'Failed to create employee', severity: 'error' });
+          return;
+        }
+
+        setCreatedEmployeeId(result.data._id);
+        setActiveStep(prev => prev + 1);
+
+      } catch (error: any) {
+        setSnackbar({ open: true, message: error.message || 'Failed to create employee', severity: 'error' });
+      } finally {
+        setUpdateLoading(false);
+      }
+      return;
+    }
+
+    // ✅ Add mode steps 1-3 — just advance, no API
+    setActiveStep(prev => prev + 1);
   };
 
-  // Handle import
+  const handleDeleteEmployee = async () => {
+    if (!selectedEmployee) return;
+    handleEmployeeMenuClose();
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/${selectedEmployee._id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        setSnackbar({ open: true, message: `${selectedEmployee.firstName} ${selectedEmployee.lastName} deleted successfully`, severity: 'success' });
+        fetchEmployees();
+      } else {
+        setSnackbar({ open: true, message: 'Failed to delete employee', severity: 'error' });
+      }
+    } catch {
+      setSnackbar({ open: true, message: 'Network error', severity: 'error' });
+    }
+  };
+
+  const handleFormSubmit = async () => {
+    const employeeId = selectedEmployee?._id || createdEmployeeId;
+
+    if (!employeeId) {
+      setSnackbar({ open: true, message: 'No employee found to update', severity: 'error' });
+      return;
+    }
+
+    setUpdateLoading(true);
+    try {
+      const token = localStorage.getItem('token');
+
+      // ✅ Send all collected form data in one final PUT
+      const finalPayload = {
+        // Professional
+        alternativePhone: formData.alternativePhone || undefined,
+        designation: formData.designation,
+        position: formData.position,
+        department: formData.department,
+        employeeType: formData.employeeType,
+        joiningDate: formData.joiningDate,
+        experience: formData.experience ? parseInt(formData.experience) : undefined,
+        reportingManager: formData.reportingManager || undefined,
+        workLocation: formData.workLocation,
+        workMode: formData.workMode,
+        ctc: formData.ctc || undefined,
+        skills: formData.skills
+          ? formData.skills.split(',').map((s: string) => s.trim()).filter(Boolean)
+          : [],
+        certifications: formData.certifications
+          ? formData.certifications.split(',').map((c: string) => c.trim()).filter(Boolean)
+          : [],
+
+        // Address
+        currentAddress: formData.currentAddress,
+
+        // Bank & Emergency
+        bankAccount: formData.bankAccount,
+        emergencyContact: formData.emergencyContact,
+
+        // Account & Security
+        status: formData.status,
+        isVerified: formData.isVerified,
+      };
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/employee/${employeeId}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(finalPayload),
+        }
+      );
+
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Failed to save employee');
+
+      setSnackbar({
+        open: true,
+        message: selectedEmployee ? 'Employee updated successfully' : 'Employee added successfully',
+        severity: 'success',
+      });
+      await fetchEmployees();
+      setAddEmployeeDialog(false);
+      setSelectedEmployee(null);
+      setCreatedEmployeeId(null);
+      setActiveStep(0);
+
+    } catch (error: any) {
+      setSnackbar({ open: true, message: error.message || 'Failed to save employee', severity: 'error' });
+    } finally {
+      setUpdateLoading(false);
+    }
+  };
+
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       setImportFile(file);
-      
-      // Preview file contents
+      setImportError(null);
+
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const data = e.target?.result;
-          const workbook = XLSX.read(data, { type: 'binary' });
-          const sheetName = workbook.SheetNames[0];
-          const worksheet = workbook.Sheets[sheetName];
-          const json = XLSX.utils.sheet_to_json(worksheet);
-          setImportPreview(json.slice(0, 5)); // Preview first 5 rows
+          const fileExtension = file.name.split('.').pop()?.toLowerCase();
+
+          let json: any[] = [];
+
+          if (fileExtension === 'csv') {
+            // Parse CSV
+            const csvText = data as string;
+            const lines = csvText.split('\n');
+            const headers = lines[0].split(',').map(h => h.trim());
+
+            json = lines.slice(1)
+              .filter(line => line.trim())
+              .map(line => {
+                const values = line.split(',').map(v => v.trim());
+                const row: any = {};
+                headers.forEach((header, index) => {
+                  row[header] = values[index];
+                });
+                return row;
+              });
+          } else {
+            // Parse Excel
+            const workbook = XLSX.read(data, { type: 'binary' });
+            const sheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[sheetName];
+            json = XLSX.utils.sheet_to_json(worksheet);
+          }
+
+          // Validate preview data
+          const validatedPreview = json.slice(0, 5).map(row => ({
+            ...row,
+            _validation: {
+              isValid: row.firstName && row.lastName && row.email && row.phone,
+              errors: []
+            }
+          }));
+
+          setImportPreview(validatedPreview);
+
+          // Show warning if no valid data
+          if (json.length === 0) {
+            setImportError('No valid data found in file');
+          }
+
         } catch (error) {
           setImportError('Failed to parse file. Please check the format.');
+          console.error('File parse error:', error);
         }
       };
-      reader.readAsBinaryString(file);
+
+      if (file.name.endsWith('.csv')) {
+        reader.readAsText(file);
+      } else {
+        reader.readAsBinaryString(file);
+      }
     }
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!importFile) return;
 
     setImporting(true);
     setImportProgress(0);
 
-    // Simulate import progress
-    const interval = setInterval(() => {
-      setImportProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setImporting(false);
-          setImportSuccess(true);
-          setTimeout(() => {
-            setImportDialog(false);
-            setImportSuccess(false);
-            setImportFile(null);
-            setImportPreview([]);
-            setSnackbar({
-              open: true,
-              message: 'Employees imported successfully',
-              severity: 'success',
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      // Parse the file based on extension
+      let employees: any[] = [];
+      const fileExtension = importFile.name.split('.').pop()?.toLowerCase();
+
+      if (fileExtension === 'csv' || fileExtension === 'xlsx' || fileExtension === 'xls') {
+        const reader = new FileReader();
+
+        const fileData = await new Promise<string | ArrayBuffer>((resolve, reject) => {
+          reader.onload = (e) => resolve(e.target?.result as string | ArrayBuffer);
+          reader.onerror = reject;
+
+          if (fileExtension === 'csv') {
+            reader.readAsText(importFile);
+          } else {
+            reader.readAsArrayBuffer(importFile);
+          }
+        });
+
+        if (fileExtension === 'csv') {
+          // Parse CSV
+          const csvText = fileData as string;
+          const lines = csvText.split('\n');
+          const headers = lines[0].split(',').map(h => h.trim());
+
+          employees = lines.slice(1)
+            .filter(line => line.trim())
+            .map(line => {
+              const values = line.split(',').map(v => v.trim());
+              const row: any = {};
+              headers.forEach((header, index) => {
+                row[header] = values[index];
+              });
+              return row;
             });
-          }, 1000);
-          return 100;
+        } else {
+          // Parse Excel
+          const workbook = XLSX.read(fileData, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          employees = XLSX.utils.sheet_to_json(worksheet);
         }
-        return prev + 10;
+      }
+
+      if (employees.length === 0) {
+        throw new Error('No valid data found in file');
+      }
+
+      // Update progress to 20% after parsing
+      setImportProgress(20);
+
+      // Prepare the payload
+      const payload = {
+        employees,
+        importOption,
+        defaultDepartment: defaultDepartment || undefined,
+        defaultDesignation: defaultDesignation || undefined,
+      };
+
+      // Call the bulk upload API
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/bulk-upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
       });
-    }, 200);
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Import failed');
+      }
+
+      // Set progress to 80% after API response
+      setImportProgress(80);
+
+      // Set import summary from the result
+      setImportSummary({
+        success: result.data.success,
+        failed: result.data.failed,
+        errors: result.data.errors,
+      });
+
+      // Update progress to 100%
+      setImportProgress(100);
+      setImportSuccess(true);
+
+      // Refresh employee list after import
+      setTimeout(() => {
+        fetchEmployees();
+        setSnackbar({
+          open: true,
+          message: `Import completed: ${result.data.success} employees imported, ${result.data.failed} failed`,
+          severity: result.data.failed > 0 ? 'warning' : 'success'
+        });
+      }, 1000);
+
+    } catch (error: any) {
+      console.error('Import error:', error);
+      setImportError(error.message || 'Import failed');
+      setSnackbar({
+        open: true,
+        message: error.message || 'Import failed',
+        severity: 'error'
+      });
+      setImportSuccess(false);
+    } finally {
+      setImporting(false);
+    }
   };
 
-  // Handle download template
   const downloadTemplate = () => {
     const template = [
       {
-        name: 'John Doe',
+        firstName: 'John',
+        lastName: 'Doe',
         email: 'john@example.com',
         phone: '+1234567890',
-        department: 'Engineering',
-        position: 'Developer',
-        location: 'New York',
-        joinDate: '2024-01-01',
-        salary: '80000',
-        manager: 'Jane Smith',
-      },
+        dateofBirth: '2024-01-01',
+        gender: "male"
+      }
     ];
-
     const ws = XLSX.utils.json_to_sheet(template);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Template');
     XLSX.writeFile(wb, 'employee_import_template.xlsx');
   };
 
-  // Handle select all employees
+  // Add this function to handle export
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      // Build query params based on current filters
+      const params = new URLSearchParams();
+      params.append('format', exportFormat);
+
+      // Add current filters to export
+      if (selectedDepartment !== 'all') {
+        params.append('department', selectedDepartment);
+      }
+
+      const tabStatus = getTabStatusFilter();
+      if (tabStatus !== 'all') {
+        params.append('status', tabStatus);
+      } else if (selectedStatus !== 'all') {
+        params.append('status', selectedStatus);
+      }
+
+      if (debouncedSearch) {
+        params.append('search', debouncedSearch);
+      }
+
+      // Make the export request
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/employee/export?${params.toString()}`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Export failed');
+      }
+
+      // Get the blob from response
+      const blob = await response.blob();
+
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      // Set filename with date
+      const date = new Date().toISOString().split('T')[0];
+      const extension = exportFormat === 'xlsx' ? 'xlsx' : 'csv';
+      link.setAttribute('download', `employees_export_${date}.${extension}`);
+
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Cleanup
+      window.URL.revokeObjectURL(url);
+
+      setSnackbar({
+        open: true,
+        message: 'Export completed successfully',
+        severity: 'success'
+      });
+
+    } catch (error: any) {
+      console.error('Export error:', error);
+      setSnackbar({
+        open: true,
+        message: error.message || 'Export failed',
+        severity: 'error'
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // Add this function to handle export of selected employees
+  const handleExportSelected = async () => {
+    if (selectedEmployees.length === 0) {
+      setSnackbar({
+        open: true,
+        message: 'No employees selected',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      // For selected employees, we need a different endpoint or pass IDs
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/employee/export-selected`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            employeeIds: selectedEmployees,
+            format: exportFormat,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Export failed');
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+
+      const date = new Date().toISOString().split('T')[0];
+      const extension = exportFormat === 'xlsx' ? 'xlsx' : 'csv';
+      link.setAttribute('download', `selected_employees_${date}.${extension}`);
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      setSnackbar({
+        open: true,
+        message: `${selectedEmployees.length} employees exported successfully`,
+        severity: 'success'
+      });
+
+    } catch (error: any) {
+      console.error('Export error:', error);
+      setSnackbar({
+        open: true,
+        message: error.message || 'Export failed',
+        severity: 'error'
+      });
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleSelectAll = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.checked) {
-      setSelectedEmployees(filteredEmployees.map((emp) => emp.id));
+      setSelectedEmployees(getTabFilteredEmployees().map((emp) => emp._id));
     } else {
       setSelectedEmployees([]);
     }
   };
 
-  // Handle select single employee
+  const handleExportMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
+    setExportMenuAnchor(event.currentTarget);
+  };
+
+  const handleExportMenuClose = () => {
+    setExportMenuAnchor(null);
+  };
+
+  const handleExportWithFormat = (format: 'csv' | 'xlsx') => {
+    setExportFormat(format);
+    setExportMenuAnchor(null);
+    handleExport();
+  };
+
   const handleSelectEmployee = (id: string) => {
-    setSelectedEmployees((prev) =>
-      prev.includes(id) ? prev.filter((empId) => empId !== id) : [...prev, id]
-    );
+    setSelectedEmployees((prev) => prev.includes(id) ? prev.filter((empId) => empId !== id) : [...prev, id]);
   };
 
-  // Handle bulk actions
-  const handleBulkDelete = () => {
-    setEmployees(employees.filter((emp) => !selectedEmployees.includes(emp.id)));
-    setSelectedEmployees([]);
-    setSnackbar({
-      open: true,
-      message: `${selectedEmployees.length} employees deleted successfully`,
-      severity: 'success',
-    });
+  const handleBulkDelete = async () => {
+    if (selectedEmployees.length === 0) return;
+    try {
+      const token = localStorage.getItem('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/bulk-delete`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ employeeIds: selectedEmployees }),
+      });
+      if (response.ok) {
+        setSnackbar({ open: true, message: `${selectedEmployees.length} employees deleted successfully`, severity: 'success' });
+        setSelectedEmployees([]);
+        fetchEmployees();
+      } else {
+        setSnackbar({ open: true, message: 'Failed to delete employees', severity: 'error' });
+      }
+    } catch {
+      setSnackbar({ open: true, message: 'Network error', severity: 'error' });
+    }
   };
 
-  // Reset all filters
+  const applyFilters = () => {
+    let filtered = [...employees];
+    const tabStatus = getTabStatusFilter();
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(emp => emp.firstName?.toLowerCase().includes(query) || emp.lastName?.toLowerCase().includes(query) || emp.email?.toLowerCase().includes(query) || emp.position?.toLowerCase().includes(query) || emp.department?.toLowerCase().includes(query));
+    }
+    if (selectedDepartment !== 'all') filtered = filtered.filter(emp => emp.department === selectedDepartment);
+    if (selectedLocation !== 'All Locations') filtered = filtered.filter(emp => emp.currentAddress?.city === selectedLocation);
+    if (selectedStatus !== 'all') filtered = filtered.filter(emp => emp.status === selectedStatus);
+    if (tabStatus !== 'all') filtered = filtered.filter(emp => emp.status === tabStatus);
+    setFilteredEmployees(filtered);
+    setPage(0);
+  };
+
   const resetFilters = () => {
     setSearchQuery('');
-    setSelectedDepartment('All Departments');
+    setSelectedDepartment('all');
     setSelectedLocation('All Locations');
     setSelectedStatus('all');
-    setAdvancedFilters({
-      minSalary: '',
-      maxSalary: '',
-      joinDateFrom: '',
-      joinDateTo: '',
-      skills: [],
-      managers: [],
-    });
+    setAdvancedFilters({ minSalary: '', maxSalary: '', joinDateFrom: '', joinDateTo: '', skills: [], managers: [] });
   };
 
-  // Get status chip color
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setTabValue(newValue);
+    setPage(0);
+  };
+
   const getStatusChip = (status: string) => {
-    const statusMap: { [key: string]: { color: 'success' | 'error' | 'warning' | 'info' | 'default', label: string } } = {
-      active: { color: 'success', label: 'Active' },
-      inactive: { color: 'error', label: 'Inactive' },
-      onboarding: { color: 'info', label: 'Onboarding' },
-      probation: { color: 'warning', label: 'Probation' },
-    };
+    const statusMap: any = { active: { color: 'success', label: 'Active' }, inactive: { color: 'error', label: 'Inactive' }, onboarding: { color: 'info', label: 'Onboarding' }, probation: { color: 'warning', label: 'Probation' }, suspended: { color: 'warning', label: 'Suspended' }, pending: { color: 'warning', label: 'Pending' } };
     return statusMap[status] || { color: 'default', label: status };
+  };
+
+  const fetchEmployees = async () => {
+    setFetchLoading(true);
+    setFetchError(null);
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) { router.push('/login'); return; }
+      const params = new URLSearchParams();
+      if (debouncedSearch) params.append('search', debouncedSearch);
+      if (selectedDepartment !== 'all') params.append('department', selectedDepartment);
+      if (selectedStatus !== 'all' && getTabStatusFilter() === 'all') params.append('status', selectedStatus);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/list?${params.toString()}`, {
+        method: 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 401) { router.push('/login'); return; }
+      const result = await response.json();
+      if (!response.ok) { setFetchError(result.message || 'Failed to fetch employees'); return; }
+      setEmployees(result.data);
+    } catch (error) {
+      setFetchError('Network error. Please check your connection.');
+    } finally {
+      setFetchLoading(false);
+    }
+  };
+
+  const fetchDepartments = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) { router.push('/login'); return; }
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/departments`, {
+        method: 'GET', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const result = await response.json();
+      if (!response.ok) { setFetchError(result.message || 'Failed to fetch departments'); return; }
+      setDepartments(result?.data || []);
+    } catch (error) {
+      setFetchError('Network error. Please check your connection.');
+    }
+  };
+
+  useEffect(() => {
+    if (employees.length > 0) applyFilters();
+  }, [employees, searchQuery, selectedDepartment, selectedLocation, selectedStatus, tabValue, advancedFilters]);
+
+  useEffect(() => {
+    fetchDepartments();
+    fetchDesignations();
+  }, []);
+  useEffect(() => { fetchEmployees(); }, [debouncedSearch, selectedDepartment, selectedLocation, selectedStatus]);
+
+  const getTabFilteredEmployees = () => {
+    const tabStatus = { 0: 'all', 1: 'active', 2: 'onboarding', 3: 'probation', 4: 'inactive' }[tabValue];
+    return tabStatus === 'all' ? filteredEmployees : filteredEmployees.filter(emp => emp.status === tabStatus);
+  };
+
+  const downloadErrorReport = () => {
+    if (!importSummary?.errors || importSummary.errors.length === 0) return;
+
+    const errorReport = importSummary.errors.map((err: any) => ({
+      'Row Number': err.row,
+      'Email': err.email,
+      'Error': err.error
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(errorReport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Error Report');
+    XLSX.writeFile(wb, `import_errors_${new Date().toISOString().split('T')[0]}.xlsx`);
   };
 
   return (
     <Box sx={{ p: 3 }}>
-      {/* Header */}
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Box>
-          <Typography variant="h4" gutterBottom fontWeight="600" sx={{ color: theme.palette.text.primary }}>
-            Employees
-          </Typography>
-          <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
-            Manage your team members and their information
-          </Typography>
+          <Typography variant="h4" fontWeight="600">Employees</Typography>
+          <Typography variant="body1" color="text.secondary">Manage your team members and their information</Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 2 }}>
+          <Button variant="outlined" startIcon={<ImportIcon />} onClick={() => setImportDialog(true)}>Import</Button>
+
+          {/* Enhanced Export Button with Format Selection */}
           <Button
             variant="outlined"
-            startIcon={<ImportIcon />}
-            onClick={() => setImportDialog(true)}
-            sx={{
-              borderColor: theme.palette.divider,
-              '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: alpha(theme.palette.primary.main, 0.05),
-              },
-            }}
+            startIcon={exporting ? <CircularProgress size={20} /> : <ExportIcon />}
+            onClick={handleExportMenuOpen}
+            disabled={exporting}
           >
-            Import
+            {exporting ? 'Exporting...' : 'Export'}
           </Button>
-          <CSVLink
-            data={filteredEmployees}
-            filename={`employees_export_${new Date().toISOString().split('T')[0]}.csv`}
-            style={{ textDecoration: 'none' }}
+
+          {/* Export Format Menu */}
+          <Menu
+            anchorEl={exportMenuAnchor}
+            open={Boolean(exportMenuAnchor)}
+            onClose={handleExportMenuClose}
           >
-            <Button 
-              variant="outlined" 
-              startIcon={<ExportIcon />}
-              sx={{
-                borderColor: theme.palette.divider,
-                '&:hover': {
-                  borderColor: theme.palette.primary.main,
-                  backgroundColor: alpha(theme.palette.primary.main, 0.05),
-                },
-              }}
-            >
-              Export
-            </Button>
-          </CSVLink>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => setAddEmployeeDialog(true)}
-          >
-            Add Employee
-          </Button>
+            <MenuItem onClick={() => handleExportWithFormat('csv')}>
+              <ListItemIcon>
+                <DescriptionIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Export as CSV</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => handleExportWithFormat('xlsx')}>
+              <ListItemIcon>
+                <FolderZipIcon fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>Export as Excel (XLSX)</ListItemText>
+            </MenuItem>
+          </Menu>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={() => { setSelectedEmployee(null); setAddEmployeeDialog(true); }}>Add Employee</Button>
         </Box>
       </Box>
 
-      {/* Tabs */}
-      <Box sx={{ borderBottom: 1, borderColor: theme.palette.divider }}>
-        <Tabs value={tabValue} onChange={(e, v) => setTabValue(v)}>
-          <Tab label="All Employees" sx={{ color: theme.palette.text.primary }} />
-          <Tab label="Active" sx={{ color: theme.palette.text.primary }} />
-          <Tab label="Onboarding" sx={{ color: theme.palette.text.primary }} />
-          <Tab label="Probation" sx={{ color: theme.palette.text.primary }} />
-          <Tab label="Inactive" sx={{ color: theme.palette.text.primary }} />
+      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Tabs value={tabValue} onChange={handleTabChange}>
+          <Tab label="All Employees" /><Tab label="Active" /><Tab label="Onboarding" /><Tab label="Probation" /><Tab label="Inactive" />
         </Tabs>
       </Box>
 
-      <TabPanel value={tabValue} index={0}>
-        {/* Search and Filter Bar */}
-        <Box sx={{ mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-          <TextField
-            placeholder="Search employees by name, email, ID, position..."
-            value={searchQuery}
-            onChange={handleSearch}
-            sx={{ flex: 1, minWidth: 300 }}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon sx={{ color: theme.palette.text.secondary }} />
-                </InputAdornment>
-              ),
-              endAdornment: searchQuery && (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setSearchQuery('')}>
-                    <CloseIcon />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            }}
-          />
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel sx={{ color: theme.palette.text.secondary }}>Department</InputLabel>
-            <Select
-              value={selectedDepartment}
-              label="Department"
-              onChange={(e) => setSelectedDepartment(e.target.value)}
-              sx={{ color: theme.palette.text.primary }}
-            >
-              {departments.map((dept) => (
-                <MenuItem key={dept} value={dept}>
-                  {dept}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl sx={{ minWidth: 150 }}>
-            <InputLabel sx={{ color: theme.palette.text.secondary }}>Location</InputLabel>
-            <Select
-              value={selectedLocation}
-              label="Location"
-              onChange={(e) => setSelectedLocation(e.target.value)}
-              sx={{ color: theme.palette.text.primary }}
-            >
-              {locations.map((loc) => (
-                <MenuItem key={loc} value={loc}>
-                  {loc}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <FormControl sx={{ minWidth: 130 }}>
-            <InputLabel sx={{ color: theme.palette.text.secondary }}>Status</InputLabel>
-            <Select
-              value={selectedStatus}
-              label="Status"
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              sx={{ color: theme.palette.text.primary }}
-            >
-              {statuses.map((status) => (
-                <MenuItem key={status.value} value={status.value}>
-                  {status.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Button
-            variant="outlined"
-            startIcon={<FilterIcon />}
-            onClick={() => setFilterDrawerOpen(true)}
-            sx={{
-              borderColor: theme.palette.divider,
-              '&:hover': {
-                borderColor: theme.palette.primary.main,
-                backgroundColor: alpha(theme.palette.primary.main, 0.05),
-              },
-            }}
-          >
-            Advanced Filters
-          </Button>
-          {(searchQuery || selectedDepartment !== 'All Departments' || 
-            selectedLocation !== 'All Locations' || selectedStatus !== 'all') && (
-            <Button variant="text" onClick={resetFilters}>
-              Clear Filters
-            </Button>
-          )}
-        </Box>
+      <Box sx={{ mt: 2, mb: 3, display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+        <TextField placeholder="Search employees..." value={searchQuery} onChange={handleSearch} sx={{ flex: 1, minWidth: 300 }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment>, endAdornment: searchQuery && <IconButton size="small" onClick={() => setSearchQuery('')}><CloseIcon /></IconButton> }} />
+        <FormControl sx={{ minWidth: 150 }}>
+          <InputLabel>Department</InputLabel>
+          <Select value={selectedDepartment} label="Department" onChange={(e) => setSelectedDepartment(e.target.value)}>
+            <MenuItem value="all">All Departments</MenuItem>
+            {departments.map((dept: any) => <MenuItem key={dept._id} value={dept.name}>{dept.name}</MenuItem>)}
+          </Select>
+        </FormControl>
+        <FormControl sx={{ minWidth: 130 }}>
+          <InputLabel>Status</InputLabel>
+          <Select value={selectedStatus} label="Status" onChange={(e) => setSelectedStatus(e.target.value)}>
+            {statuses.map((status) => <MenuItem key={status.value} value={status.value}>{status.label}</MenuItem>)}
+          </Select>
+        </FormControl>
+        <Button variant="outlined" startIcon={<FilterIcon />} onClick={() => setFilterDrawerOpen(true)}>Advanced Filters</Button>
+        {(searchQuery || selectedDepartment !== 'all' || selectedStatus !== 'all') && <Button variant="text" onClick={resetFilters}>Clear Filters</Button>}
+      </Box>
 
-        {/* Bulk Actions */}
-        {selectedEmployees.length > 0 && (
-          <Paper sx={{ mb: 2, p: 2, bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography sx={{ color: theme.palette.text.primary }}>
-                <strong>{selectedEmployees.length}</strong> employees selected
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size="small" startIcon={<ExportIcon />}>
-                  Export Selected
-                </Button>
-                <Button
-                  size="small"
-                  color="error"
-                  startIcon={<DeleteIcon />}
-                  onClick={handleBulkDelete}
-                >
-                  Delete Selected
-                </Button>
-              </Box>
+      {selectedEmployees.length > 0 && (
+        <Paper sx={{ mb: 2, p: 2, bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <Typography><strong>{selectedEmployees.length}</strong> employees selected</Typography>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button size="small" startIcon={<ExportIcon />}>Export Selected</Button>
+              <Button size="small" color="error" startIcon={<DeleteIcon />} onClick={handleBulkDelete}>Delete Selected</Button>
             </Box>
-          </Paper>
-        )}
-
-        {/* View Mode Toggle */}
-        <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-            Showing {filteredEmployees.length} employees
-          </Typography>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button
-              size="small"
-              variant={viewMode === 'table' ? 'contained' : 'outlined'}
-              onClick={() => setViewMode('table')}
-            >
-              Table
-            </Button>
-            <Button
-              size="small"
-              variant={viewMode === 'grid' ? 'contained' : 'outlined'}
-              onClick={() => setViewMode('grid')}
-            >
-              Grid
-            </Button>
           </Box>
-        </Box>
+        </Paper>
+      )}
 
-        {/* Employee List - Table View */}
-        {viewMode === 'table' && (
-          <TableContainer component={Paper} sx={{ boxShadow: 2, bgcolor: theme.palette.background.paper }}>
-            <Table sx={{ minWidth: 650 }}>
-              <TableHead sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
-                <TableRow>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      checked={selectedEmployees.length === filteredEmployees.length}
-                      indeterminate={selectedEmployees.length > 0 && selectedEmployees.length < filteredEmployees.length}
-                      onChange={handleSelectAll}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Employee</TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Department</TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Position</TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Location</TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Status</TableCell>
-                  <TableCell sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Join Date</TableCell>
-                  <TableCell align="right" sx={{ color: theme.palette.text.primary, fontWeight: 600 }}>Actions</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filteredEmployees
-                  .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-                  .map((employee) => {
-                    const status = getStatusChip(employee.status);
-                    return (
-                      <TableRow
-                        key={employee.id}
-                        hover
-                        sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                      >
-                        <TableCell padding="checkbox">
-                          <Checkbox
-                            checked={selectedEmployees.includes(employee.id)}
-                            onChange={() => handleSelectEmployee(employee.id)}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                            <Avatar sx={{ bgcolor: theme.palette.primary.main }}>
-                              {employee.name.charAt(0)}
-                            </Avatar>
-                            <Box>
-                              <Typography variant="body2" fontWeight="500" sx={{ color: theme.palette.text.primary }}>
-                                {employee.name}
-                              </Typography>
-                              <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
-                                {employee.email}
-                              </Typography>
-                            </Box>
-                          </Box>
-                        </TableCell>
-                        <TableCell sx={{ color: theme.palette.text.primary }}>{employee.department}</TableCell>
-                        <TableCell sx={{ color: theme.palette.text.primary }}>{employee.position}</TableCell>
-                        <TableCell sx={{ color: theme.palette.text.primary }}>{employee.location}</TableCell>
-                        <TableCell>
-                          <Chip
-                            label={status.label}
-                            color={status.color}
-                            size="small"
-                            variant="outlined"
-                          />
-                        </TableCell>
-                        <TableCell sx={{ color: theme.palette.text.primary }}>{employee.joinDate}</TableCell>
-                        <TableCell align="right">
-                          <IconButton
-                            size="small"
-                            onClick={(e) => handleEmployeeMenuOpen(e, employee)}
-                            sx={{ color: theme.palette.text.secondary }}
-                          >
-                            <MoreIcon />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
-            <TablePagination
-              rowsPerPageOptions={[5, 10, 25, 50]}
-              component="div"
-              count={filteredEmployees.length}
-              rowsPerPage={rowsPerPage}
-              page={page}
-              onPageChange={handleChangePage}
-              onRowsPerPageChange={handleChangeRowsPerPage}
-              sx={{ color: theme.palette.text.primary }}
-            />
-          </TableContainer>
-        )}
+      <Box sx={{ mb: 2, display: 'flex', justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="text.secondary">Showing {getTabFilteredEmployees().length} employees</Typography>
+      </Box>
 
-        {/* Employee List - Grid View */}
-        {viewMode === 'grid' && (
-          <Grid container spacing={3}>
-            {filteredEmployees
-              .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
-              .map((employee) => {
+      {fetchLoading && <Box sx={{ width: '100%', mb: 2 }}><LinearProgress /><Typography variant="body2" color="text.secondary" sx={{ mt: 1, textAlign: 'center' }}>Loading employees...</Typography></Box>}
+      {fetchError && <Alert severity="error" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={fetchEmployees}>Retry</Button>}>{fetchError}</Alert>}
+
+      {!fetchLoading && viewMode === 'table' && (
+        <TableContainer component={Paper}>
+          <Table>
+            <TableHead sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
+              <TableRow>
+                <TableCell padding="checkbox"><Checkbox checked={selectedEmployees.length === getTabFilteredEmployees().length && getTabFilteredEmployees().length > 0} indeterminate={selectedEmployees.length > 0 && selectedEmployees.length < getTabFilteredEmployees().length} onChange={handleSelectAll} /></TableCell>
+                <TableCell>Employee</TableCell><TableCell>Department</TableCell><TableCell>Position</TableCell><TableCell>Location</TableCell><TableCell>Status</TableCell><TableCell>Join Date</TableCell><TableCell align="right">Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {getTabFilteredEmployees().slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((employee) => {
                 const status = getStatusChip(employee.status);
                 return (
-                  <Grid item xs={12} sm={6} md={4} lg={3} key={employee.id}>
-                    <motion.div
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.3 }}
-                    >
-                      <Card sx={{ 
-                        height: '100%', 
-                        display: 'flex', 
-                        flexDirection: 'column',
-                        bgcolor: theme.palette.background.paper,
-                        '&:hover': {
-                          boxShadow: theme.shadows[8],
-                        },
-                      }}>
-                        <CardContent>
-                          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                            <Checkbox
-                              size="small"
-                              checked={selectedEmployees.includes(employee.id)}
-                              onChange={() => handleSelectEmployee(employee.id)}
-                            />
-                            <IconButton size="small" onClick={(e) => handleEmployeeMenuOpen(e, employee)}>
-                              <MoreIcon />
-                            </IconButton>
-                          </Box>
-                          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 2 }}>
-                            <Avatar
-                              sx={{ width: 80, height: 80, mb: 2, bgcolor: theme.palette.primary.main }}
-                            >
-                              {employee.name.charAt(0)}
-                            </Avatar>
-                            <Typography variant="h6" align="center" gutterBottom sx={{ color: theme.palette.text.primary }}>
-                              {employee.name}
-                            </Typography>
-                            <Typography variant="body2" align="center" gutterBottom sx={{ color: theme.palette.text.secondary }}>
-                              {employee.position}
-                            </Typography>
-                            <Chip
-                              label={status.label}
-                              color={status.color}
-                              size="small"
-                              sx={{ mt: 1 }}
-                            />
-                          </Box>
-                          <Divider sx={{ my: 2 }} />
-                          <Stack spacing={1.5}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <EmailIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                              <Typography variant="body2" noWrap sx={{ color: theme.palette.text.primary }}>
-                                {employee.email}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <PhoneIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                              <Typography variant="body2" sx={{ color: theme.palette.text.primary }}>
-                                {employee.phone}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <WorkIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                              <Typography variant="body2" sx={{ color: theme.palette.text.primary }}>
-                                {employee.department}
-                              </Typography>
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <LocationIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-                              <Typography variant="body2" sx={{ color: theme.palette.text.primary }}>
-                                {employee.location}
-                              </Typography>
-                            </Box>
-                          </Stack>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  </Grid>
+                  <TableRow key={employee._id} hover>
+                    <TableCell padding="checkbox"><Checkbox checked={selectedEmployees.includes(employee._id)} onChange={() => handleSelectEmployee(employee._id)} /></TableCell>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Avatar sx={{ bgcolor: theme.palette.primary.main }}>{employee?.firstName?.charAt(0)}</Avatar>
+                        <Box><Typography variant="body2" fontWeight="500">{employee.firstName} {employee.lastName}</Typography><Typography variant="caption" color="text.secondary">{employee.email}</Typography></Box>
+                      </Box>
+                    </TableCell>
+                    <TableCell>{employee.department}</TableCell><TableCell>{employee.position}</TableCell><TableCell>{employee.currentAddress?.city}</TableCell>
+                    <TableCell><Chip label={status.label} color={status.color} size="small" variant="outlined" /></TableCell>
+                    <TableCell>{employee.joiningDate?.split('T')[0]}</TableCell>
+                    <TableCell align="right"><IconButton size="small" onClick={(e) => handleEmployeeMenuOpen(e, employee)}><MoreIcon /></IconButton></TableCell>
+                  </TableRow>
                 );
               })}
-          </Grid>
-        )}
-      </TabPanel>
+            </TableBody>
+          </Table>
+          <TablePagination rowsPerPageOptions={[5, 10, 25, 50]} component="div" count={getTabFilteredEmployees().length} rowsPerPage={rowsPerPage} page={page} onPageChange={handleChangePage} onRowsPerPageChange={handleChangeRowsPerPage} />
+        </TableContainer>
+      )}
 
-      {/* Other tabs (similar content but filtered) */}
-      <TabPanel value={tabValue} index={1}>
-        <Typography sx={{ color: theme.palette.text.primary }}>Active employees content will appear here...</Typography>
-      </TabPanel>
-      <TabPanel value={tabValue} index={2}>
-        <Typography sx={{ color: theme.palette.text.primary }}>Onboarding employees content will appear here...</Typography>
-      </TabPanel>
-      <TabPanel value={tabValue} index={3}>
-        <Typography sx={{ color: theme.palette.text.primary }}>Probation employees content will appear here...</Typography>
-      </TabPanel>
-      <TabPanel value={tabValue} index={4}>
-        <Typography sx={{ color: theme.palette.text.primary }}>Inactive employees content will appear here...</Typography>
-      </TabPanel>
-
-      {/* Employee Actions Menu */}
-      <Menu
-        anchorEl={employeeMenuAnchor}
-        open={Boolean(employeeMenuAnchor)}
-        onClose={handleEmployeeMenuClose}
-        PaperProps={{
-          sx: {
-            bgcolor: theme.palette.background.paper,
-            boxShadow: theme.shadows[3],
-          },
-        }}
-      >
-        <MenuItem onClick={handleViewEmployee}>
-          <ListItemIcon>
-            <ViewIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-          </ListItemIcon>
-          <ListItemText sx={{ color: theme.palette.text.primary }}>View Details</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={handleEditEmployee}>
-          <ListItemIcon>
-            <EditIcon fontSize="small" sx={{ color: theme.palette.text.secondary }} />
-          </ListItemIcon>
-          <ListItemText sx={{ color: theme.palette.text.primary }}>Edit</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={handleDeleteEmployee}>
-          <ListItemIcon>
-            <DeleteIcon fontSize="small" color="error" />
-          </ListItemIcon>
-          <ListItemText sx={{ color: theme.palette.error.main }}>Delete</ListItemText>
-        </MenuItem>
+      <Menu anchorEl={employeeMenuAnchor} open={Boolean(employeeMenuAnchor)} onClose={handleEmployeeMenuClose}>
+        <MenuItem onClick={handleViewEmployee}><ListItemIcon><ViewIcon fontSize="small" /></ListItemIcon><ListItemText>View Details</ListItemText></MenuItem>
+        <MenuItem onClick={handleEditEmployee}><ListItemIcon><EditIcon fontSize="small" /></ListItemIcon><ListItemText>Edit</ListItemText></MenuItem>
+        <MenuItem onClick={handleDeleteEmployee}><ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon><ListItemText sx={{ color: 'error.main' }}>Delete</ListItemText></MenuItem>
       </Menu>
 
-      {/* Advanced Filters Drawer */}
-      <Drawer
-        anchor="right"
-        open={filterDrawerOpen}
-        onClose={() => setFilterDrawerOpen(false)}
-        PaperProps={{
-          sx: {
-            bgcolor: theme.palette.background.paper,
-          },
-        }}
-      >
+      <Drawer anchor="right" open={filterDrawerOpen} onClose={() => setFilterDrawerOpen(false)}>
         <Box sx={{ width: 400, p: 3 }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-            <Typography variant="h6" sx={{ color: theme.palette.text.primary }}>Advanced Filters</Typography>
-            <IconButton onClick={() => setFilterDrawerOpen(false)}>
-              <CloseIcon />
-            </IconButton>
-          </Box>
-          
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}><Typography variant="h6">Advanced Filters</Typography><IconButton onClick={() => setFilterDrawerOpen(false)}><CloseIcon /></IconButton></Box>
           <Stack spacing={3}>
-            <Typography variant="subtitle2" sx={{ color: theme.palette.primary.main }}>
-              Salary Range
-            </Typography>
+            <Typography variant="subtitle2">Salary Range</Typography>
             <Grid container spacing={2}>
-              <Grid item xs={6}>
-                <TextField
-                  label="Min Salary"
-                  value={advancedFilters.minSalary}
-                  onChange={(e) => setAdvancedFilters({ ...advancedFilters, minSalary: e.target.value })}
-                  InputProps={{
-                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                  }}
-                  size="small"
-                  fullWidth
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  label="Max Salary"
-                  value={advancedFilters.maxSalary}
-                  onChange={(e) => setAdvancedFilters({ ...advancedFilters, maxSalary: e.target.value })}
-                  InputProps={{
-                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                  }}
-                  size="small"
-                  fullWidth
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              </Grid>
+              <Grid size={6}><TextField label="Min Salary" value={advancedFilters.minSalary} onChange={(e) => setAdvancedFilters({ ...advancedFilters, minSalary: e.target.value })} InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }} size="small" fullWidth /></Grid>
+              <Grid size={6}><TextField label="Max Salary" value={advancedFilters.maxSalary} onChange={(e) => setAdvancedFilters({ ...advancedFilters, maxSalary: e.target.value })} InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }} size="small" fullWidth /></Grid>
             </Grid>
-
-            <Divider sx={{ borderColor: theme.palette.divider }} />
-
-            <Typography variant="subtitle2" sx={{ color: theme.palette.primary.main }}>
-              Join Date Range
-            </Typography>
+            <Divider />
+            <Typography variant="subtitle2">Join Date Range</Typography>
             <Grid container spacing={2}>
-              <Grid item xs={6}>
-                <TextField
-                  label="From"
-                  type="date"
-                  value={advancedFilters.joinDateFrom}
-                  onChange={(e) => setAdvancedFilters({ ...advancedFilters, joinDateFrom: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
-                  size="small"
-                  fullWidth
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              </Grid>
-              <Grid item xs={6}>
-                <TextField
-                  label="To"
-                  type="date"
-                  value={advancedFilters.joinDateTo}
-                  onChange={(e) => setAdvancedFilters({ ...advancedFilters, joinDateTo: e.target.value })}
-                  InputLabelProps={{ shrink: true }}
-                  size="small"
-                  fullWidth
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              </Grid>
+              <Grid size={6}><TextField label="From" type="date" value={advancedFilters.joinDateFrom} onChange={(e) => setAdvancedFilters({ ...advancedFilters, joinDateFrom: e.target.value })} InputLabelProps={{ shrink: true }} size="small" fullWidth /></Grid>
+              <Grid size={6}><TextField label="To" type="date" value={advancedFilters.joinDateTo} onChange={(e) => setAdvancedFilters({ ...advancedFilters, joinDateTo: e.target.value })} InputLabelProps={{ shrink: true }} size="small" fullWidth /></Grid>
             </Grid>
-
-            <Divider sx={{ borderColor: theme.palette.divider }} />
-
-            <Typography variant="subtitle2" sx={{ color: theme.palette.primary.main }}>
-              Skills
-            </Typography>
-            <Autocomplete
-              multiple
-              options={['React', 'Node.js', 'Python', 'TypeScript', 'UI Design', 'Leadership']}
-              value={advancedFilters.skills}
-              onChange={(e, newValue) => setAdvancedFilters({ ...advancedFilters, skills: newValue })}
-              renderInput={(params) => (
-                <TextField 
-                  {...params} 
-                  placeholder="Select skills" 
-                  size="small"
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              )}
-              size="small"
-            />
-
-            <Divider sx={{ borderColor: theme.palette.divider }} />
-
-            <Typography variant="subtitle2" sx={{ color: theme.palette.primary.main }}>
-              Managers
-            </Typography>
-            <Autocomplete
-              multiple
-              options={['Sarah Johnson', 'Michael Chen', 'Emily Brown', 'David Wilson']}
-              value={advancedFilters.managers}
-              onChange={(e, newValue) => setAdvancedFilters({ ...advancedFilters, managers: newValue })}
-              renderInput={(params) => (
-                <TextField 
-                  {...params} 
-                  placeholder="Select managers" 
-                  size="small"
-                  sx={{
-                    '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                    '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  }}
-                />
-              )}
-              size="small"
-            />
-
+            <Divider />
+            <Typography variant="subtitle2">Skills</Typography>
+            <Autocomplete multiple options={['React', 'Node.js', 'Python', 'TypeScript']} value={advancedFilters.skills} onChange={(e, newValue) => setAdvancedFilters({ ...advancedFilters, skills: newValue })} renderInput={(params) => <TextField {...params} placeholder="Select skills" size="small" />} />
+            <Divider />
+            <Typography variant="subtitle2">Managers</Typography>
+            <Autocomplete multiple options={['Sarah Johnson', 'Michael Chen', 'Emily Brown']} value={advancedFilters.managers} onChange={(e, newValue) => setAdvancedFilters({ ...advancedFilters, managers: newValue })} renderInput={(params) => <TextField {...params} placeholder="Select managers" size="small" />} />
             <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
-              <Button
-                fullWidth
-                variant="outlined"
-                onClick={() => {
-                  setAdvancedFilters({
-                    minSalary: '',
-                    maxSalary: '',
-                    joinDateFrom: '',
-                    joinDateTo: '',
-                    skills: [],
-                    managers: [],
-                  });
-                }}
-                sx={{
-                  borderColor: theme.palette.divider,
-                  color: theme.palette.text.primary,
-                  '&:hover': {
-                    borderColor: theme.palette.primary.main,
-                    backgroundColor: alpha(theme.palette.primary.main, 0.05),
-                  },
-                }}
-              >
-                Reset
-              </Button>
-              <Button
-                fullWidth
-                variant="contained"
-                onClick={() => setFilterDrawerOpen(false)}
-              >
-                Apply Filters
-              </Button>
+              <Button fullWidth variant="outlined" onClick={() => setAdvancedFilters({ minSalary: '', maxSalary: '', joinDateFrom: '', joinDateTo: '', skills: [], managers: [] })}>Reset</Button>
+              <Button fullWidth variant="contained" onClick={() => setFilterDrawerOpen(false)}>Apply</Button>
             </Box>
           </Stack>
         </Box>
       </Drawer>
 
-      {/* Add/Edit Employee Dialog */}
       <Dialog
         open={addEmployeeDialog}
-        onClose={() => setAddEmployeeDialog(false)}
-        maxWidth="md"
-        fullWidth
-        PaperProps={{
-          sx: {
-            bgcolor: theme.palette.background.paper,
-          },
+        onClose={() => {
+          setAddEmployeeDialog(false);
+          setActiveStep(0);
+          setCreatedEmployeeId(null); // ✅ reset on close
+          setSelectedEmployee(null);
         }}
+      // onClose={() => setAddEmployeeDialog(false)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: 3, maxHeight: '90vh' } }}
       >
-        <DialogTitle sx={{ color: theme.palette.text.primary }}>
-          {selectedEmployee ? 'Edit Employee' : 'Add New Employee'}
-        </DialogTitle>
-        <DialogContent dividers sx={{ borderColor: theme.palette.divider }}>
-          <Grid container spacing={3}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Full Name"
-                defaultValue={selectedEmployee?.name}
-                fullWidth
-                required
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
+        <Box sx={{ background: `linear-gradient(135deg, ${theme.palette.primary.dark} 0%, ${theme.palette.primary.main} 100%)`, p: 3, color: 'white' }}>
+          <DialogTitle sx={{ p: 0, mb: 1, color: 'white' }}>{selectedEmployee ? 'Update Employee Details' : 'Add New Employee'}</DialogTitle>
+          <Typography variant="body2" sx={{ opacity: 0.9 }}>{selectedEmployee ? 'Edit employee information and update their profile' : 'Fill in the details below to add a new team member'}</Typography>
+        </Box>
+
+        <Box sx={{ px: 3, pt: 2 }}>
+          <Stepper activeStep={activeStep}>
+            <Step><StepLabel>Personal Info</StepLabel></Step>
+            <Step><StepLabel>Professional</StepLabel></Step>
+            <Step><StepLabel>Address & Contact</StepLabel></Step>
+            <Step><StepLabel>Bank & Emergency</StepLabel></Step>
+            <Step><StepLabel>Account & Security</StepLabel></Step>
+          </Stepper>
+        </Box>
+
+        <DialogContent dividers sx={{ overflowY: 'auto' }}>
+          {activeStep === 0 && (
+            <Grid container spacing={3}>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><PersonIcon sx={{ mr: 1, verticalAlign: 'middle' }} /> Mandatory Information</Typography></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="First Name *" value={formData.firstName} onChange={(e) => setFormData({ ...formData, firstName: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Last Name *" value={formData.lastName} onChange={(e) => setFormData({ ...formData, lastName: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Email *" type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Phone *" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Date of Birth" type="date" value={formData.dateOfBirth} onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <FormControl fullWidth>
+                  <InputLabel>Gender</InputLabel>
+                  <Select value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })} label="Gender">
+                    <MenuItem value="male">Male</MenuItem>
+                    <MenuItem value="female">Female</MenuItem>
+                    <MenuItem value="other">Other</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+              {/* Marital Status Field */}
+              <Grid size={{ xs: 12, md: 6 }}>
+                <FormControl fullWidth>
+                  <InputLabel>Marital Status</InputLabel>
+                  <Select
+                    value={formData.maritalStatus || ''}
+                    onChange={(e) => {
+                      const newMaritalStatus = e.target.value;
+                      setFormData({
+                        ...formData,
+                        maritalStatus: newMaritalStatus,
+                        // Reset anniversary date if not married
+                        anniversaryDate: newMaritalStatus === 'married' ? formData.anniversaryDate : ''
+                      });
+                    }}
+                    label="Marital Status"
+                  >
+                    <MenuItem value="single">Single</MenuItem>
+                    <MenuItem value="married">Married</MenuItem>
+                    <MenuItem value="divorced">Divorced</MenuItem>
+                    <MenuItem value="widowed">Widowed</MenuItem>
+                  </Select>
+                </FormControl>
+              </Grid>
+              {/* Anniversary Date - Only show if married */}
+              {formData.maritalStatus === 'married' && (
+                <Grid size={{ xs: 12, md: 6 }}>
+                  <TextField
+                    label="Anniversary Date"
+                    type="date"
+                    value={formData.anniversaryDate || ''}
+                    onChange={(e) => setFormData({ ...formData, anniversaryDate: e.target.value })}
+                    InputLabelProps={{ shrink: true }}
+                    fullWidth
+                    helperText="Date of marriage/wedding anniversary"
+                  />
+                </Grid>
+              )}
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Email"
-                type="email"
-                defaultValue={selectedEmployee?.email}
-                fullWidth
-                required
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
+          )}
+
+          {activeStep === 1 && (
+            <Grid container spacing={3}>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><WorkIcon sx={{ mr: 1, verticalAlign: 'middle' }} /> Professional Information</Typography></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Alternative Phone" value={formData.alternativePhone} onChange={(e) => setFormData({ ...formData, alternativePhone: e.target.value })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Employee ID" value={formData.employeeId} onChange={(e) => setFormData({ ...formData, employeeId: e.target.value })} fullWidth disabled={!!selectedEmployee} helperText={selectedEmployee ? "Cannot be changed" : "Auto-generated if empty"} /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Designation *" value={formData.designation} onChange={(e) => setFormData({ ...formData, designation: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Position *" value={formData.position} onChange={(e) => setFormData({ ...formData, position: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><FormControl fullWidth required><InputLabel>Department *</InputLabel><Select value={formData.department} onChange={(e) => setFormData({ ...formData, department: e.target.value })} label="Department *">{departments.map((dept: any) => <MenuItem key={dept._id} value={dept.name}>{dept.name}</MenuItem>)}</Select></FormControl></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><FormControl fullWidth><InputLabel>Employment Type</InputLabel><Select value={formData.employeeType} onChange={(e) => setFormData({ ...formData, employeeType: e.target.value })}><MenuItem value="permanent">Permanent</MenuItem><MenuItem value="contract">Contract</MenuItem><MenuItem value="intern">Intern</MenuItem><MenuItem value="temporary">Temporary</MenuItem></Select></FormControl></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Joining Date *" type="date" value={formData.joiningDate} onChange={(e) => setFormData({ ...formData, joiningDate: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Experience (years)" type="number" value={formData.experience} onChange={(e) => setFormData({ ...formData, experience: e.target.value })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Reporting Manager" value={formData.reportingManager} onChange={(e) => setFormData({ ...formData, reportingManager: e.target.value })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Work Location *" value={formData.workLocation} onChange={(e) => setFormData({ ...formData, workLocation: e.target.value })} fullWidth required /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><FormControl fullWidth><InputLabel>Work Mode</InputLabel><Select value={formData.workMode} onChange={(e) => setFormData({ ...formData, workMode: e.target.value })}><MenuItem value="onsite">Onsite</MenuItem><MenuItem value="remote">Remote</MenuItem><MenuItem value="hybrid">Hybrid</MenuItem></Select></FormControl></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="CTC (Annual Salary)" value={formData.ctc} onChange={(e) => setFormData({ ...formData, ctc: e.target.value })} fullWidth InputProps={{ startAdornment: <InputAdornment position="start">$</InputAdornment> }} /></Grid>
+              <Grid size={12}><TextField label="Skills" placeholder="React, Node.js, TypeScript" value={formData.skills} onChange={(e) => setFormData({ ...formData, skills: e.target.value })} fullWidth helperText="Separate skills with commas" multiline rows={2} /></Grid>
+              <Grid size={12}><TextField label="Certifications" placeholder="AWS Certified, Google Cloud" value={formData.certifications} onChange={(e) => setFormData({ ...formData, certifications: e.target.value })} fullWidth helperText="Separate certifications with commas" multiline rows={2} /></Grid>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Phone"
-                defaultValue={selectedEmployee?.phone}
-                fullWidth
-                required
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
+          )}
+
+          {activeStep === 2 && (
+            <Grid container spacing={3}>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><LocationIcon sx={{ mr: 1, verticalAlign: 'middle' }} /> Address Details</Typography></Grid>
+              <Grid size={12}><TextField label="Street Address" value={formData.currentAddress.street} onChange={(e) => setFormData({ ...formData, currentAddress: { ...formData.currentAddress, street: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="City" value={formData.currentAddress.city} onChange={(e) => setFormData({ ...formData, currentAddress: { ...formData.currentAddress, city: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="State" value={formData.currentAddress.state} onChange={(e) => setFormData({ ...formData, currentAddress: { ...formData.currentAddress, state: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="Postal Code" value={formData.currentAddress.postalCode} onChange={(e) => setFormData({ ...formData, currentAddress: { ...formData.currentAddress, postalCode: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Country" value={formData.currentAddress.country} onChange={(e) => setFormData({ ...formData, currentAddress: { ...formData.currentAddress, country: e.target.value } })} fullWidth /></Grid>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth required>
-                <InputLabel sx={{ color: theme.palette.text.secondary }}>Department</InputLabel>
-                <Select
-                  defaultValue={selectedEmployee?.department || ''}
-                  label="Department"
-                  sx={{ color: theme.palette.text.primary }}
-                >
-                  {departments.filter(d => d !== 'All Departments').map((dept) => (
-                    <MenuItem key={dept} value={dept}>{dept}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+          )}
+
+          {activeStep === 3 && (
+            <Grid container spacing={3}>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><PiggyBank style={{ mr: 1, verticalAlign: 'middle' }} /> Bank Account Details (Optional)</Typography></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Account Holder Name" value={formData.bankAccount.accountName} onChange={(e) => setFormData({ ...formData, bankAccount: { ...formData.bankAccount, accountName: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Account Number" value={formData.bankAccount.accountNumber} onChange={(e) => setFormData({ ...formData, bankAccount: { ...formData.bankAccount, accountNumber: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="Bank Name" value={formData.bankAccount.bankName} onChange={(e) => setFormData({ ...formData, bankAccount: { ...formData.bankAccount, bankName: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><TextField label="IFSC Code" value={formData.bankAccount.ifscCode} onChange={(e) => setFormData({ ...formData, bankAccount: { ...formData.bankAccount, ifscCode: e.target.value } })} fullWidth /></Grid>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600} sx={{ mt: 2 }}><ShieldAlert fontSize="small" style={{ mr: 1, verticalAlign: 'middle' }} /> Emergency Contact (Optional)</Typography></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="Contact Name" value={formData.emergencyContact.name} onChange={(e) => setFormData({ ...formData, emergencyContact: { ...formData.emergencyContact, name: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="Relationship" value={formData.emergencyContact.relationship} onChange={(e) => setFormData({ ...formData, emergencyContact: { ...formData.emergencyContact, relationship: e.target.value } })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, md: 4 }}><TextField label="Phone Number" value={formData.emergencyContact.phone} onChange={(e) => setFormData({ ...formData, emergencyContact: { ...formData.emergencyContact, phone: e.target.value } })} fullWidth /></Grid>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600} sx={{ mt: 2 }}><DescriptionIcon sx={{ mr: 1, verticalAlign: 'middle' }} /> Documents (Optional)</Typography></Grid>
+              <Grid size={12}><Button variant="outlined" component="label" startIcon={<FileUploadIcon />}>Upload Document<input type="file" hidden accept=".pdf,.doc,.docx" /></Button><Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Supported: PDF, DOC, DOCX. Max 5MB</Typography></Grid>
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Position"
-                defaultValue={selectedEmployee?.position}
-                fullWidth
-                required
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
+          )}
+
+          {activeStep === 4 && (
+            <Grid container spacing={3}>
+              <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><LockIcon style={{ mr: 1, verticalAlign: 'middle' }} /> Account Status</Typography></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><FormControl fullWidth><InputLabel>Status</InputLabel><Select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value })}><MenuItem value="active">Active</MenuItem><MenuItem value="inactive">Inactive</MenuItem><MenuItem value="onboarding">Onboarding</MenuItem><MenuItem value="probation">Probation</MenuItem><MenuItem value="suspended">Suspended</MenuItem></Select></FormControl></Grid>
+              <Grid size={{ xs: 12, md: 6 }}><FormControlLabel control={<Checkbox checked={formData.isVerified} onChange={(e) => setFormData({ ...formData, isVerified: e.target.checked })} />} label="Email Verified" /></Grid>
+              {!selectedEmployee && (
+                <>
+                  <Grid size={12}><Typography variant="subtitle1" fontWeight={600}><LockIcon style={{ mr: 1, verticalAlign: 'middle' }} /> Set Password</Typography></Grid>
+                  <Grid size={{ xs: 12, md: 6 }}><TextField label="Password" type="password" fullWidth required helperText="Minimum 8 characters with 1 uppercase and 1 number" /></Grid>
+                  <Grid size={{ xs: 12, md: 6 }}><TextField label="Confirm Password" type="password" fullWidth required /></Grid>
+                </>
+              )}
+              {selectedEmployee && <Grid size={12}><Alert severity="info">Fields marked with * are required. Company Code and Employee ID cannot be modified.</Alert></Grid>}
             </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth required>
-                <InputLabel sx={{ color: theme.palette.text.secondary }}>Location</InputLabel>
-                <Select
-                  defaultValue={selectedEmployee?.location || ''}
-                  label="Location"
-                  sx={{ color: theme.palette.text.primary }}
-                >
-                  {locations.filter(l => l !== 'All Locations').map((loc) => (
-                    <MenuItem key={loc} value={loc}>{loc}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Join Date"
-                type="date"
-                defaultValue={selectedEmployee?.joinDate || ''}
-                InputLabelProps={{ shrink: true }}
-                fullWidth
-                required
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                label="Salary"
-                defaultValue={selectedEmployee?.salary || ''}
-                InputProps={{
-                  startAdornment: <InputAdornment position="start">$</InputAdornment>,
-                }}
-                fullWidth
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                }}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth required>
-                <InputLabel sx={{ color: theme.palette.text.secondary }}>Status</InputLabel>
-                <Select
-                  defaultValue={selectedEmployee?.status || 'active'}
-                  label="Status"
-                  sx={{ color: theme.palette.text.primary }}
-                >
-                  <MenuItem value="active">Active</MenuItem>
-                  <MenuItem value="inactive">Inactive</MenuItem>
-                  <MenuItem value="onboarding">Onboarding</MenuItem>
-                  <MenuItem value="probation">Probation</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth>
-                <InputLabel sx={{ color: theme.palette.text.secondary }}>Manager</InputLabel>
-                <Select
-                  defaultValue={selectedEmployee?.manager || ''}
-                  label="Manager"
-                  sx={{ color: theme.palette.text.primary }}
-                >
-                  <MenuItem value="Sarah Johnson">Sarah Johnson</MenuItem>
-                  <MenuItem value="Michael Chen">Michael Chen</MenuItem>
-                  <MenuItem value="Emily Brown">Emily Brown</MenuItem>
-                  <MenuItem value="David Wilson">David Wilson</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                label="Skills"
-                placeholder="React, Node.js, TypeScript"
-                defaultValue={selectedEmployee?.skills?.join(', ')}
-                fullWidth
-                helperText="Separate skills with commas"
-                sx={{
-                  '& .MuiInputLabel-root': { color: theme.palette.text.secondary },
-                  '& .MuiOutlinedInput-root': { color: theme.palette.text.primary },
-                  '& .MuiFormHelperText-root': { color: theme.palette.text.secondary },
-                }}
-              />
-            </Grid>
-          </Grid>
+          )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddEmployeeDialog(false)} sx={{ color: theme.palette.text.secondary }}>
-            Cancel
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => {
-              setAddEmployeeDialog(false);
-              setSnackbar({
-                open: true,
-                message: selectedEmployee ? 'Employee updated successfully' : 'Employee added successfully',
-                severity: 'success',
-              });
-            }}
-          >
-            {selectedEmployee ? 'Update' : 'Add'} Employee
-          </Button>
+
+        <DialogActions sx={{ p: 2.5, borderTop: `1px solid ${theme.palette.divider}` }}>
+          <Button onClick={() => setAddEmployeeDialog(false)} variant="outlined">Cancel</Button>
+          <Box sx={{ flex: 1 }} />
+          <Button onClick={() => setActiveStep((prev) => prev - 1)} disabled={activeStep === 0} variant="outlined">Back</Button>
+          {activeStep === 4 ? (
+            <Button variant="contained" onClick={handleFormSubmit} disabled={updateLoading} sx={{ background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})` }}>
+              {updateLoading ? (selectedEmployee ? 'Updating...' : 'Adding...') : (selectedEmployee ? 'Update Employee' : 'Add Employee')}
+            </Button>
+          ) : (
+            // <Button variant="contained" onClick={() => setActiveStep((prev) => prev + 1)}>Next</Button>
+            <Button
+              variant="contained"
+              onClick={handleNext}
+              disabled={updateLoading}
+            >
+              {updateLoading ? (
+                activeStep === 0 && !selectedEmployee ? 'Creating...' : 'Saving...'
+              ) : 'Next'}
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
 
-      {/* Import Dialog */}
-      <Dialog
-        open={importDialog}
-        onClose={() => setImportDialog(false)}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{
-          sx: {
-            bgcolor: theme.palette.background.paper,
-          },
-        }}
-      >
-        <DialogTitle sx={{ color: theme.palette.text.primary }}>
-          Import Employees
+      {/* IMPORT */}
+      <Dialog open={importDialog} onClose={() => setImportDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <FileUploadIcon color="primary" />
+            <Typography variant="h6">Import Employees</Typography>
+          </Box>
         </DialogTitle>
-        <DialogContent dividers sx={{ borderColor: theme.palette.divider }}>
+
+        <DialogContent dividers>
           <Stack spacing={3}>
             {!importFile ? (
               <>
+                {/* File Upload Area */}
                 <Box
                   sx={{
                     border: `2px dashed ${theme.palette.divider}`,
-                    borderRadius: 2,
+                    borderRadius: 3,
                     p: 4,
                     textAlign: 'center',
                     bgcolor: alpha(theme.palette.primary.main, 0.02),
+                    transition: 'all 0.2s',
+                    '&:hover': {
+                      borderColor: theme.palette.primary.main,
+                      bgcolor: alpha(theme.palette.primary.main, 0.04),
+                    }
                   }}
                 >
-                  <input
-                    type="file"
-                    accept=".csv,.xlsx,.xls"
-                    id="import-file"
-                    style={{ display: 'none' }}
-                    onChange={handleFileUpload}
-                  />
-                  <label htmlFor="import-file">
-                    <IconButton
-                      component="span"
-                      sx={{ width: 80, height: 80, mb: 2 }}
-                    >
-                      <FileUploadIcon sx={{ fontSize: 40, color: theme.palette.text.secondary }} />
-                    </IconButton>
+                  <input type="file" accept=".csv,.xlsx,.xls" id="import-file" style={{ display: 'none' }} onChange={handleFileUpload} />
+                  <label htmlFor="import-file" style={{ cursor: 'pointer' }}>
+                    <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: 'primary.main', width: 64, height: 64, mx: 'auto', mb: 2 }}>
+                      <FileUploadIcon sx={{ fontSize: 32 }} />
+                    </Avatar>
+                    <Typography variant="h6">Click to upload or drag and drop</Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                      CSV, Excel files (XLSX, XLS) up to 10MB
+                    </Typography>
                   </label>
-                  <Typography variant="h6" gutterBottom sx={{ color: theme.palette.text.primary }}>
-                    Click to upload or drag and drop
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: theme.palette.text.secondary }} gutterBottom>
-                    CSV, Excel files (XLSX, XLS)
-                  </Typography>
                   <Button
                     variant="outlined"
                     startIcon={<DownloadIcon />}
                     onClick={downloadTemplate}
                     sx={{ mt: 2 }}
                   >
-                    Download Template
+                    Download Sample Template
                   </Button>
                 </Box>
+
+                {/* File Format Chips */}
                 <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
                   <Chip icon={<DescriptionIcon />} label="CSV" variant="outlined" />
                   <Chip icon={<FolderZipIcon />} label="XLSX" variant="outlined" />
                   <Chip icon={<FolderZipIcon />} label="XLS" variant="outlined" />
                 </Box>
+
+                {/* Info Alert */}
+                <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Typography variant="body2" fontWeight={500}>Template includes:</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    First Name, Last Name, Email, Phone, Department, Designation, Position, Employee ID, Joining Date, CTC, Work Location
+                  </Typography>
+                </Alert>
               </>
+            ) : importing ? (
+              // Import Progress
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <CircularProgress size={60} sx={{ mb: 2 }} />
+                <Typography variant="h6">Importing Employees...</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  Please wait while we process your file
+                </Typography>
+                <LinearProgress variant="determinate" value={importProgress} sx={{ mt: 3, height: 8, borderRadius: 4 }} />
+                <Typography variant="body2" sx={{ mt: 1 }}>{importProgress}% complete</Typography>
+              </Box>
+            ) : importSuccess ? (
+              // Import Success
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <CheckCircleIcon sx={{ fontSize: 64, color: 'success.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>Import Successful!</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {importSummary?.success || importPreview.length} employees imported successfully
+                  {importSummary?.failed > 0 && `, ${importSummary.failed} failed`}
+                </Typography>
+                {importSummary?.failed > 0 && (
+                  <Button
+                    size="small"
+                    variant="text"
+                    sx={{ mt: 1 }}
+                    onClick={downloadErrorReport}
+                  >
+                    Download Error Report
+                  </Button>
+                )}
+              </Box>
             ) : (
+              // File Preview & Options
               <>
-                {importing ? (
-                  <Box sx={{ textAlign: 'center', py: 4 }}>
-                    <Typography variant="h6" gutterBottom sx={{ color: theme.palette.text.primary }}>
-                      Importing Employees...
-                    </Typography>
-                    <Box sx={{ width: '100%', mt: 2 }}>
-                      <LinearProgress variant="determinate" value={importProgress} />
+                {/* File Info */}
+                <Alert severity="info" sx={{ borderRadius: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box>
+                      <Typography variant="body2" fontWeight={500}>File: {importFile?.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Size: {((importFile?.size || 0) / 1024).toFixed(2)} KB •
+                        Records found: {importPreview.length}
+                      </Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ color: theme.palette.text.secondary, mt: 1 }}>
-                      {importProgress}% complete
-                    </Typography>
+                    <IconButton size="small" onClick={() => setImportFile(null)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
                   </Box>
-                ) : importSuccess ? (
-                  <Box sx={{ textAlign: 'center', py: 4 }}>
-                    <CheckCircleIcon sx={{ fontSize: 60, color: 'success.main', mb: 2 }} />
-                    <Typography variant="h6" gutterBottom sx={{ color: theme.palette.text.primary }}>
-                      Import Successful!
-                    </Typography>
-                    <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-                      Employees have been imported successfully
-                    </Typography>
-                  </Box>
-                ) : (
-                  <>
-                    <Alert severity="info" sx={{ bgcolor: alpha(theme.palette.info.main, 0.1) }}>
-                      File: {importFile.name} ({(importFile.size / 1024).toFixed(2)} KB)
-                    </Alert>
-                    
-                    {importPreview.length > 0 && (
-                      <Box>
-                        <Typography variant="subtitle2" gutterBottom sx={{ color: theme.palette.text.primary }}>
-                          Preview (First 5 rows):
-                        </Typography>
-                        <Paper variant="outlined" sx={{ p: 2, maxHeight: 200, overflow: 'auto', bgcolor: theme.palette.background.default }}>
-                          <pre style={{ margin: 0, fontSize: 12, color: theme.palette.text.primary }}>
-                            {JSON.stringify(importPreview, null, 2)}
-                          </pre>
-                        </Paper>
-                      </Box>
-                    )}
+                </Alert>
 
-                    <FormControl fullWidth>
-                      <InputLabel sx={{ color: theme.palette.text.secondary }}>Import Options</InputLabel>
-                      <Select defaultValue="add" sx={{ color: theme.palette.text.primary }}>
-                        <MenuItem value="add">Add new employees only</MenuItem>
-                        <MenuItem value="update">Update existing employees</MenuItem>
-                        <MenuItem value="replace">Replace all employees</MenuItem>
-                      </Select>
-                    </FormControl>
+                {/* File Preview */}
+                {/* File Preview */}
+                {importPreview.length > 0 && (
+                  <Paper variant="outlined" sx={{ p: 2, maxHeight: 300, overflow: 'auto' }}>
+                    <Typography variant="caption" color="text.secondary" gutterBottom display="block">
+                      Preview (first 5 rows):
+                    </Typography>
+                    <Table size="small" sx={{ '& td, & th': { fontSize: '0.75rem', py: 0.5 } }}>
+                      <TableHead>
+                        <TableRow>
+                          {Object.keys(importPreview[0] || {})
+                            .filter(key => key !== '_validation')
+                            .map(key => (
+                              <TableCell key={key} sx={{ fontWeight: 600 }}>{key}</TableCell>
+                            ))}
+                          <TableCell sx={{ fontWeight: 600 }}>Valid</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {importPreview.map((row, idx) => (
+                          <TableRow key={idx}>
+                            {Object.entries(row)
+                              .filter(([key]) => key !== '_validation')
+                              .map(([key, value]) => {
+                                // Safely convert value to string for display
+                                let displayValue = '—';
 
-                    <FormGroup>
-                      <FormControlLabel
-                        control={<Checkbox defaultChecked />}
-                        label="Skip rows with errors"
-                        sx={{ color: theme.palette.text.primary }}
-                      />
-                      <FormControlLabel
-                        control={<Checkbox />}
-                        label="Send welcome emails to new employees"
-                        sx={{ color: theme.palette.text.primary }}
-                      />
-                    </FormGroup>
-                  </>
+                                if (value !== null && value !== undefined) {
+                                  // Handle different value types
+                                  if (typeof value === 'string') {
+                                    displayValue = value.length > 30 ? `${value.substring(0, 30)}...` : value;
+                                  } else if (typeof value === 'number') {
+                                    displayValue = value.toString();
+                                  } else if (typeof value === 'boolean') {
+                                    displayValue = value ? 'Yes' : 'No';
+                                  } else if (value instanceof Date) {
+                                    displayValue = value.toLocaleDateString();
+                                  } else if (typeof value === 'object') {
+                                    displayValue = JSON.stringify(value).substring(0, 30);
+                                  } else {
+                                    displayValue = String(value).substring(0, 30);
+                                  }
+                                }
+
+                                return (
+                                  <TableCell key={key}>
+                                    {displayValue}
+                                  </TableCell>
+                                );
+                              })}
+                            <TableCell>
+                              {row._validation?.isValid ? (
+                                <CheckCircleIcon color="success" sx={{ fontSize: 16 }} />
+                              ) : (
+                                <Error color="error" sx={{ fontSize: 16 }} />
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </Paper>
+                )}
+
+                {/* Department & Designation Assignment */}
+                <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+                  <Typography variant="subtitle2" fontWeight={600} gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <BusinessIcon fontSize="small" color="primary" />
+                    Default Department & Designation
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
+                    Assign employees without department/designation to these defaults
+                  </Typography>
+
+                  <Grid container spacing={2}>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel>Default Department</InputLabel>
+                        <Select
+                          value={defaultDepartment}
+                          label="Default Department"
+                          onChange={(e) => setDefaultDepartment(e.target.value)}
+                        >
+                          <MenuItem value="">None (leave as is)</MenuItem>
+                          {departments.map((dept) => (
+                            <MenuItem key={dept._id} value={dept.name}>{dept.name}</MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                    <Grid size={{ xs: 12, md: 6 }}>
+                      <FormControl fullWidth size="small">
+                        <InputLabel>Default Designation</InputLabel>
+                        <Select
+                          value={defaultDesignation}
+                          label="Default Designation"
+                          onChange={(e) => setDefaultDesignation(e.target.value)}
+                        >
+                          <MenuItem value="">None (leave as is)</MenuItem>
+                          {designations.map((desig) => (
+                            <MenuItem key={desig._id} value={desig.name}>{desig.name}</MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                  </Grid>
+                </Paper>
+
+                {/* Warning for replace option */}
+                {importOption === 'replace' && (
+                  <Alert severity="warning" sx={{ borderRadius: 2 }}>
+                    <Typography variant="body2" fontWeight={500}>⚠️ Warning: Replace All Employees</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      This will remove all existing employees and replace them with the imported data.
+                      This action cannot be undone.
+                    </Typography>
+                  </Alert>
                 )}
               </>
             )}
           </Stack>
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setImportDialog(false)} sx={{ color: theme.palette.text.secondary }}>
+
+        <DialogActions sx={{ p: 2.5, borderTop: `1px solid ${theme.palette.divider}` }}>
+          <Button onClick={() => setImportDialog(false)} variant="outlined">
             Cancel
           </Button>
           {importFile && !importing && !importSuccess && (
@@ -1491,41 +1829,36 @@ export default function EmployeesPage() {
               variant="contained"
               onClick={handleImport}
               startIcon={<ImportUpIcon />}
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
+                }
+              }}
             >
               Start Import
             </Button>
           )}
           {importSuccess && (
-            <Button
-              variant="contained"
-              onClick={() => {
-                setImportDialog(false);
-                setImportFile(null);
-                setImportSuccess(false);
-              }}
-            >
+            <Button variant="contained" onClick={() => {
+              setImportDialog(false);
+              setImportFile(null);
+              setImportSuccess(false);
+              setImportPreview([]);
+              setImportProgress(0);
+              fetchEmployees();
+            }}>
               Done
             </Button>
           )}
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar for notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={() => setSnackbar({ ...snackbar, open: false })}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-      >
-        <Alert
-          onClose={() => setSnackbar({ ...snackbar, open: false })}
-          severity={snackbar.severity as 'success' | 'error' | 'info' | 'warning'}
-          variant="filled"
-          sx={{ width: '100%' }}
-        >
-          {snackbar.message}
-        </Alert>
+      <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={() => setSnackbar({ ...snackbar, open: false })} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
+        <Alert severity={snackbar.severity as any} variant="filled">{snackbar.message}</Alert>
       </Snackbar>
+
+      <EmployeeDetailModal open={viewModalOpen} onClose={() => { setViewModalOpen(false); setViewEmployee(null); }} employee={viewEmployee} />
     </Box>
   );
 }
