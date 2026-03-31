@@ -70,11 +70,16 @@ export interface CreatePolicyDTO {
   description?: string;
   rewardType: 'points' | 'cash' | 'voucher';
   amount: number;
-  applicableAll: boolean;
-  applicableDepartments?: string[];
-  applicableRoles?: string[];
-  scheduleType: 'one_time' | 'monthly' | 'quarterly' | 'annual' | 'on_event';
-  triggerEvent?: string;
+  
+  // ✅ NEW: Schedule fields
+  scheduleMode: 'manual' | 'automatic';
+  scheduleType: 'one_time' | 'monthly' | 'quarterly' | 'half_yearly' | 'yearly';
+  triggerDay: number | null;
+  triggerMonth: number | null;
+  yearlyTrigger: 'birthday' | 'work_anniversary' | 'custom_date' | null;
+  oneTimeDate: string | null;
+  notifyDaysBefore: number;
+  
   validFrom: Date;
   validTo: Date;
   totalBudget?: number;

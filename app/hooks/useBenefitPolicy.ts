@@ -141,6 +141,32 @@ export const useBenefitPolicy = () => {
     }
   }, [fetchPolicies, fetchStats]);
 
+  const getPolicyById = useCallback(async (id: string) => {
+  setLoading(true);
+  setError(null);
+  try {
+    const token = localStorage.getItem('token');
+    const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/benefits/${id}`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.message || 'Failed to fetch policy');
+    }
+
+    return result.data;
+  } catch (err: any) {
+    setError(err.message);
+    throw err;
+  } finally {
+    setLoading(false);
+  }
+}, []);
+
   return {
     loading,
     error,
@@ -152,5 +178,6 @@ export const useBenefitPolicy = () => {
     updatePolicy,
     deletePolicy,
     disburseBenefit,  // ✅ EXPORT THIS
+    getPolicyById
   };
 };
