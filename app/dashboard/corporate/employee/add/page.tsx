@@ -153,7 +153,7 @@ export default function AddEmployeePage() {
       console.log('Sending payload:', payload); // Debug log
 
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_SERVER_URL}/employee/add`,
+        `${process.env.NEXT_PUBLIC_SERVER_URL}/employee/register`,
         {
           method: 'POST',
           headers: {

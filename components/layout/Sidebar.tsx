@@ -96,13 +96,6 @@ const Sidebar: React.FC<SidebarProps> = ({
           action: 'view',
         },
         {
-          text: 'Designations',
-          icon: <AssignmentIcon />,
-          path: '/dashboard/corporate/designations',
-          module: 'designations',
-          action: 'view',
-        },
-        {
           text: 'Benefit Policy',
           icon: <AssignmentIcon />,
           path: '/dashboard/corporate/benefitPolicy',
@@ -184,6 +177,13 @@ const Sidebar: React.FC<SidebarProps> = ({
           action: 'add_funds',
         },
       ],
+    },
+    {
+      text: 'Voucher List',
+      icon: <SecurityIcon />,
+      path: '/dashboard/corporate',
+      module: 'roles',
+      action: 'view',
     },
     {
       text: 'Role Management',

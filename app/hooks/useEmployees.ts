@@ -122,7 +122,7 @@ export const useEmployees = (): UseEmployeesReturn => {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/add`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/employee/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

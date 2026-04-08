@@ -386,6 +386,7 @@ export default function EmployeesPage() {
     alternativePhone: '',
     dateOfBirth: '',
     gender: '',
+    password:'',
     maritalStatus: '',
     anniversaryDate: '',
     employeeId: '',
@@ -431,6 +432,7 @@ export default function EmployeesPage() {
         lastName: selectedEmployee.lastName || '',
         email: selectedEmployee.email || '',
         phone: selectedEmployee.phone || '',
+        password:selectedEmployee.password || "",
         alternativePhone: selectedEmployee.alternativePhone || '',
         dateOfBirth: selectedEmployee.dateOfBirth?.split('T')[0] || '',
         gender: selectedEmployee.gender || '',
@@ -476,6 +478,7 @@ export default function EmployeesPage() {
         lastName: '',
         email: '',
         phone: '',
+        password: '',
         alternativePhone: '',
         dateOfBirth: '',
         gender: '',
@@ -629,6 +632,7 @@ export default function EmployeesPage() {
           lastName: formData.lastName,
           email: formData.email,
           phone: formData.phone,
+          password: formData.password,
           dateOfBirth: formData.dateOfBirth || undefined,
           gender: formData.gender || undefined,
           maritalStatus: formData.maritalStatus || undefined,
@@ -1379,6 +1383,15 @@ export default function EmployeesPage() {
                     <MenuItem value="other">Other</MenuItem>
                   </Select>
                 </FormControl>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <TextField 
+                  label="Set Password *" 
+                  value={formData.password} 
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })} 
+                  fullWidth 
+                  required 
+                />
               </Grid>
               <Grid size={{ xs: 12, md: 6 }}>
                 <FormControl fullWidth>
